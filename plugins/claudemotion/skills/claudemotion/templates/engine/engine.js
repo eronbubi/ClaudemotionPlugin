@@ -270,6 +270,8 @@
     els.cam.style.transform = `translate(${vx.toFixed(2)}px,${vy.toFixed(2)}px) rotate(${rot.toFixed(3)}deg) scale(${s.toFixed(5)})`;
     if (st.grid) st.grid(els.bg, CM.view);
     const sx = (CM.pressAt ? CM.pressAt(t) : 1) * (fx.squashX || 1), sy = (CM.pressAt ? CM.pressAt(t) : 1) * (fx.squashY || 1);
+    /* a spring towards size 0 overshoots below 0; a negative CSS size is ignored and would leave the old box */
+    m.w = Math.max(0, m.w); m.h = Math.max(0, m.h);
     Object.assign(els.shape.style, {
       left: -m.w / 2 + 'px', top: -m.h / 2 + 'px', width: m.w + 'px', height: m.h + 'px',
       borderRadius: Math.min(m.r, m.w / 2, m.h / 2) + 'px',

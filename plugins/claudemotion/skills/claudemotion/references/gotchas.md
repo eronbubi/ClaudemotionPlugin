@@ -11,6 +11,8 @@
 - **Loop check:** frame 0 and frame T must have max diff 0, and the cursor must have the same position and speed at both ends (`render.py loopcheck`). Background motion (glass light) must complete whole cycles per loop.
 - **Non-loop pages** start at unit 0 with their first state in `SEQ`; otherwise the shape starts with no content.
 - **Windows multiprocessing:** render workers are fresh interpreters; the renderer passes its arguments explicitly.
+- **A state of size 0 left a ghost box**: the size spring overshoots below 0, the browser ignores a negative CSS size and keeps the old box. The engine clamps the morph size at 0 (fixed in 1.4.0); older project copies of `engine.js` still have the bug.
+- **Heavy blur filters make renders crawl**: a `filter: blur()` on a large layer (glow on a 2400 px board) cost about 4 s per frame. Fake glows with wide, translucent strokes instead. With 16 GB RAM keep `--workers` at 5 or fewer for 1080p; 8 workers ran out of memory in the encoder.
 - **Never name page globals `T`, `B` or `LOOP`.** A top-level `const B = ...` in the page script shadows `window.B`, and the renderer reads the wrong value (it crashed with "float / str"). Use other names for clip ids and helpers.
 - **Edit mode: no `<video>` elements.** They cannot be seeked frame-accurately while rendering; unpack clips with `footage.py` and use `CM.Cutter`. Load `footage/footage.js` before `engine/edit.js`.
 - **Edit mode: wrong in/out points** are the most common mistake. Check one frame at the start and end of every segment (`render.py times`) against what the user asked for.

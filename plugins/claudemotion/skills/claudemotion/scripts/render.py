@@ -194,6 +194,29 @@ def render_full():
         procs.append((i, pr))
     for _, pr in procs:
         pr.join()
+    # a worker can die (for example the encoder runs out of memory); check every
+    # chunk and render broken ones again, one at a time
+    def chunk_ok(i, frames_expected):
+        f = Path(A.out, "chunks", f"c{i}.mp4")
+        if not f.exists() or f.stat().st_size == 0:
+            return False
+        r = subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v:0", "-show_entries",
+                            "stream=nb_read_packets", "-of", "csv=p=0", str(f)], capture_output=True, text=True)
+        try:
+            return int(r.stdout.strip().split(",")[0]) == frames_expected
+        except ValueError:
+            return False
+    for i, _ in procs:
+        k0, k1 = i * per, min(frames, (i + 1) * per)
+        for attempt in range(2):
+            if chunk_ok(i, k1 - k0):
+                break
+            print(f"chunk {i} is broken or incomplete, rendering it again (attempt {attempt + 1})", flush=True)
+            pr = Process(target=worker, args=(A, i, k0, k1, scale, T, loop))
+            pr.start()
+            pr.join()
+        if not chunk_ok(i, k1 - k0):
+            raise SystemExit(f"chunk {i} failed twice - lower --workers (memory) and run again")
     lst = Path(A.out, "chunks", "list.txt")
     lst.write_text("".join(f"file 'c{i}.mp4'\n" for i, _ in procs))
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst),

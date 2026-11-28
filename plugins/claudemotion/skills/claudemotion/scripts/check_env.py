@@ -42,5 +42,10 @@ try:  # optional: word timestamps for captions in edit mode (scripts/transcribe.
 except ImportError:
     print(f"[optional] faster-whisper: not installed, only needed for auto captions in edit mode\n"
           f"        install: {sys.executable} -m pip install faster-whisper")
+try:  # optional: chess videos (scripts/chess_game.py; Stockfish is checked by `chess_game.py engines`)
+    import chess
+    print(f"[ok] python-chess (optional, chess videos): {chess.__version__}")
+except ImportError:
+    print(f"[optional] python-chess: not installed, only needed for chess videos\n        install: {sys.executable} -m pip install chess")
 print("READY" if ok else "NOT READY")
 sys.exit(0 if ok else 1)

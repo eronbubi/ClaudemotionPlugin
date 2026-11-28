@@ -21,7 +21,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder", nargs="?", default=".")
     ap.add_argument("--style", default="standard", choices=["standard", "drawn", "glass", "funny"])
-    ap.add_argument("--format", default="short", choices=["short", "long", "edit"])
+    ap.add_argument("--format", default="short", choices=["short", "long", "edit", "chess"])
     ap.add_argument("--output", default=str(Path.home() / "Downloads"))
     a = ap.parse_args()
     root = Path(a.folder).resolve()
@@ -31,7 +31,7 @@ def main():
         print("exists:", cfg)
     else:
         cfg.write_text(json.dumps({"style": a.style, "format": a.format, "output": a.output,
-                                   "fps": 60, "size": [1920, 1080] if a.format in ("long", "edit") else [1440, 1440]}, indent=2))
+                                   "fps": 60, "size": [1920, 1080] if a.format in ("long", "edit", "chess") else [1440, 1440]}, indent=2))
         print("created:", cfg)
     eng = root / "engine"
     if eng.exists():
@@ -39,12 +39,13 @@ def main():
     else:
         shutil.copytree(SKILL / "templates" / "engine", eng)
         print("copied:", eng)
-    for d in ["audio", "out"] + (["footage"] if a.format == "edit" else []):
+    extra = {"edit": ["footage"], "chess": ["chess"]}.get(a.format, [])
+    for d in ["audio", "out"] + extra:
         (root / d).mkdir(exist_ok=True)
-    name = "edit.html" if a.format == "edit" else "demo.html"
+    src, name = {"edit": ("edit.html", "edit.html"), "chess": ("chess.html", "video.html")}.get(a.format, ("demo.html", "demo.html"))
     demo = root / name
     if not demo.exists():
-        shutil.copy(SKILL / "templates" / name, demo)
+        shutil.copy(SKILL / "templates" / src, demo)
         print("copied:", demo)
     print("project ready:", root)
 

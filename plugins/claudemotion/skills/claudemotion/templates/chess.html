@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-style="standard" data-mode="long" data-beat="1">
+<head>
+<meta charset="utf-8">
+<title>Claudemotion chess</title>
+<script src="engine/engine.js"></script>
+<script src="engine/styles/standard.js"></script>
+<script src="engine/chess.js"></script>
+<script src="chess/game.js"></script>
+</head>
+<body>
+<script>
+'use strict';
+/* A chess game from chess/game.js (scripts/chess_game.py analyze + the
+   comments Claude wrote + finalize). 16:9 by default; 9:16 with --w 1080
+   --h 1920. Piece colours come from GAME.colors (set them in game.json). */
+const G = window.GAME;
+/* "theme": "light" in game.json gives a bright interface, anything else dark */
+const LIGHT = G.theme === 'light';
+const BG = LIGHT ? '#F3F3F0' : '#0B0B0D', PANEL = LIGHT ? '#FFFFFF' : '#141417', INK = LIGHT ? '#111111' : '#F4F4F5';
+const MUTED = LIGHT ? '#6B7280' : '#A1A1AA', LINE = LIGHT ? '#E2E2DD' : '#26262B';
+Object.assign(CM.styles.standard.vars, { bg: BG, surface: PANEL, ink: INK, muted: MUTED, line: LINE, dot: BG });
+CM.mount();
+CM.els.bg.style.backgroundImage = 'none';
+CM.states({ hidden: { w: 0, h: 0, r: 0, tone: 'surface', zoom: 1 } }, [['hidden', -1]]);
+const { h, S, c01 } = CM;
+const smooth = CM.smooth;
+/* "tempo" in game.json scales every move's time (0.5 = twice as fast) */
+const tl = CM.chessTimeline(G, { intro: 3, outro: 4.5, dur: m => (G.tempo || 1) * CM.CHESS_CLASS[m.cls].dur });
+CM.timeline(tl.T);
+const W = CM.W, H = CM.H, TALL = H > W;
+const COL = G.colors;
+
+/* ---------------- layout ---------------- */
+const L = TALL
+  ? { bx: 40, by: 330, bs: 1000, px: 40, pw: 1000, head: 150, info: 1350 }
+  : { bx: 80, by: 80, bs: 920, px: 1070, pw: 770, head: 90, info: 330 };
+const scene = h('div', null, { position: 'absolute', inset: '0' });
+CM.els.stage.insertBefore(scene, CM.els.fx);
+const SQ = G.board || (LIGHT ? { light: '#E9E7E2', dark: '#A8A39A' } : { light: '#4A4A54', dark: '#2C2C33' });
+const board = new CM.ChessBoard(scene, { x: L.bx, y: L.by, size: L.bs, game: G, light: SQ.light, dark: SQ.dark, shadow: LIGHT ? '0 20px 60px rgba(0,0,0,0.14)' : undefined });
+
+const card = (name, side) => {
+  const c = h('div', scene, { position: 'absolute', height: '84px', display: 'flex', alignItems: 'center', gap: '16px', padding: '0 24px', borderRadius: '22px', background: PANEL, boxShadow: `inset 0 0 0 1.5px ${LINE}` });
+  h('div', c, { width: '34px', height: '34px', borderRadius: '10px', background: COL[side], boxShadow: '0 0 0 2px rgba(255,255,255,0.18)' });
+  const tx = h('div', c, {});
+  h('div', tx, { fontSize: '30px', fontWeight: 600, letterSpacing: '-0.02em', color: INK, whiteSpace: 'nowrap' }, name);
+  h('div', tx, { fontSize: '17px', fontWeight: 500, color: MUTED }, side === 'w' ? 'White' : 'Black');
+  return c;
+};
+const cardW = card(G.white, 'w'), cardB = card(G.black, 'b');
+if (TALL) { Object.assign(cardB.style, { left: L.px + 'px', top: L.head + 'px' }); Object.assign(cardW.style, { right: (W - L.px - L.pw) + 'px', top: L.head + 'px' }); }
+else { Object.assign(cardB.style, { left: L.px + 'px', top: L.head + 'px', width: L.pw + 'px' }); Object.assign(cardW.style, { left: L.px + 'px', top: (L.head + 104) + 'px', width: L.pw + 'px' }); }
+
+const moveLine = h('div', scene, { position: 'absolute', left: L.px + 'px', top: L.info + 'px', display: 'flex', alignItems: 'center', gap: '18px', whiteSpace: 'nowrap' });
+const moveSan = h('div', moveLine, { fontSize: '64px', fontWeight: 600, letterSpacing: '-0.04em', color: INK, fontVariantNumeric: 'tabular-nums' });
+const moveCls = h('div', moveLine, { height: '48px', padding: '0 20px', borderRadius: '24px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '24px', fontWeight: 700, color: '#0B0B0D' });
+const comNow = h('div', scene, { position: 'absolute', left: L.px + 'px', top: (L.info + 96) + 'px', width: L.pw + 'px', fontSize: TALL ? '34px' : '32px', lineHeight: TALL ? '44px' : '42px', fontWeight: 500, color: INK });
+const comPrev = h('div', scene, { position: 'absolute', left: L.px + 'px', width: L.pw + 'px', fontSize: '22px', lineHeight: '30px', fontWeight: 500, color: MUTED });
+
+/* win chances */
+const winTop = TALL ? L.by + L.bs + 26 : L.by + L.bs - 96;
+const winBox = h('div', scene, { position: 'absolute', left: (TALL ? L.bx : L.px) + 'px', top: (TALL ? winTop : winTop) + 'px', width: (TALL ? L.bs : L.pw) + 'px' });
+const winLab = h('div', winBox, { display: 'flex', justifyContent: 'space-between', fontSize: '20px', fontWeight: 600, color: MUTED, marginBottom: '10px', fontVariantNumeric: 'tabular-nums' });
+const winL = h('span', winLab, {}), winMid = h('span', winLab, {}, 'Win chances'), winR = h('span', winLab, {});
+const winTrack = h('div', winBox, { position: 'relative', height: '22px', borderRadius: '11px', overflow: 'hidden', background: COL.b, boxShadow: `inset 0 0 0 1.5px ${LINE}` });
+const winFill = h('div', winTrack, { position: 'absolute', left: '0', top: '0', bottom: '0', background: COL.w });
+if (TALL) { comPrev.style.display = 'none'; }
+
+const rated = h('div', CM.els.fx, { position: 'absolute', right: '40px', bottom: TALL ? '400px' : '28px', fontSize: '20px', fontWeight: 500, color: LIGHT ? '#8A8A8F' : '#71717A', letterSpacing: '0.02em' }, G.ratedBy || '');
+
+/* a player's colour for their name, unless it would vanish on the background */
+const lumOf = hex => { const [r, g, b] = CM.rgb(hex); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+const nameCol = side => { const l = lumOf(COL[side]); return (LIGHT ? l > 0.72 : l < 0.25) ? INK : COL[side]; };
+/* intro and result cards (screen space) */
+const intro = h('div', CM.els.fx, { position: 'absolute', inset: '0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '18px', background: LIGHT ? 'rgba(243,243,240,0.94)' : 'rgba(11,11,13,0.9)' });
+const vs = h('div', intro, { fontSize: TALL ? '86px' : '96px', fontWeight: 600, letterSpacing: '-0.045em', color: INK, textAlign: 'center', lineHeight: '1.05' },
+  `<span style="color:${nameCol('w')}">${G.white}</span><br><span style="color:${MUTED};font-size:0.5em">vs</span><br><span style="color:${nameCol('b')}">${G.black}</span>`);
+const ev = h('div', intro, { fontSize: '28px', fontWeight: 500, color: MUTED }, [G.event, G.date].filter(x => x && x !== '?' && !/\?\?/.test(x)).join(' · '));
+const resText = G.result === '1-0' ? `${G.white} wins` : G.result === '0-1' ? `${G.black} wins` : G.result === '1/2-1/2' ? 'Draw' : 'Game over';
+const outro = h('div', CM.els.fx, { position: 'absolute', inset: '0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '14px', background: LIGHT ? 'rgba(243,243,240,0.9)' : 'rgba(11,11,13,0.86)' });
+h('div', outro, { fontSize: '150px', fontWeight: 600, letterSpacing: '-0.05em', color: INK, fontVariantNumeric: 'tabular-nums' }, G.result);
+h('div', outro, { fontSize: '48px', fontWeight: 600, color: INK }, resText);
+
+function seek(tIn) {
+  const t = CM.time(tIn);
+  CM.render(t);
+  const st = tl.at(t);
+  board.render(t, st);
+  const m = st.k >= 0 ? G.moves[st.k] : null;
+  /* active player */
+  [[cardW, 'w'], [cardB, 'b']].forEach(([c, side]) => {
+    const on = m ? m.color === side : side === 'w';
+    c.style.boxShadow = on ? `inset 0 0 0 2.5px ${COL[side] === '#1F1F1F' ? '#A1A1AA' : COL[side]}` : `inset 0 0 0 1.5px ${LINE}`;
+    c.style.opacity = on ? '1' : '0.62';
+  });
+  if (m) {
+    const C = CM.CHESS_CLASS[m.cls];
+    moveSan.textContent = `${m.no}${m.color === 'w' ? '.' : '...'} ${m.san}`;
+    moveCls.textContent = `${C.sym}  ${C.name}`;
+    moveCls.style.background = C.col;
+    const s = S(st.p - 0.02, 22, 0.85);   // with the move: short slots (0.5 s blunders) still show it
+    moveLine.style.opacity = c01(s * 1.6).toFixed(3);
+    moveLine.style.transform = `translateY(${(10 * (1 - c01(s))).toFixed(1)}px)`;
+    comNow.textContent = m.comment || '';
+    CM.reveal(comNow, tl.starts[st.k] + 0.06, t, 10);
+    const prev = st.k > 0 ? G.moves[st.k - 1] : null;
+    comPrev.textContent = prev && prev.comment ? `${prev.no}${prev.color === 'w' ? '.' : '...'} ${prev.san}: ${prev.comment}` : '';
+    comPrev.style.top = (L.info + 96 + comNow.offsetHeight + 26) + 'px';
+    comPrev.style.opacity = '0.75';
+  } else { moveLine.style.opacity = '0'; comNow.style.opacity = '0'; comPrev.textContent = ''; }
+  const w = CM.chessWin(G, tl, t);
+  winFill.style.width = w.toFixed(2) + '%';
+  winL.textContent = `${G.white} ${Math.round(w)}%`;
+  winR.textContent = `${Math.round(100 - w)}% ${G.black}`;
+  /* intro and result */
+  intro.style.opacity = (1 - smooth((t - (tl.intro - 0.5)) / 0.5)).toFixed(3);
+  intro.style.display = t < tl.intro ? 'flex' : 'none';
+  vs.style.transform = `scale(${(0.94 + 0.06 * c01(S(t, 6, 1))).toFixed(4)})`;
+  outro.style.opacity = smooth((t - tl.end - 0.4) / 0.5).toFixed(3);
+  outro.style.display = t > tl.end ? 'flex' : 'none';
+}
+
+function soundEvents() {
+  const ev2 = [];
+  G.moves.forEach((m, i) => {
+    const t0 = tl.starts[i];
+    ev2.push({ t: t0 + 0.4, beat: 0.5, type: m.captured ? 'capture' : 'move', gain: m.captured ? 1.0 : 0.8 });
+    if (m.cls === 'brilliant' || m.cls === 'great') ev2.push({ t: t0 + 0.5, beat: 0.5, type: 'pop', gain: 0.8 });
+    if (m.cls === 'blunder') ev2.push({ t: t0 + 0.5, beat: 0.5, type: 'drop', gain: 0.9 });
+  });
+  ev2.push({ t: tl.end + 0.4, beat: 0.5, type: 'whoosh', gain: 0.7 });
+  return ev2.sort((a, b) => a.t - b.t);
+}
+
+window.T = CM.T; window.B = CM.B; window.LOOP = CM.loop; window.seek = seek; window.soundEvents = soundEvents;
+window.ready = CM.ready().then(ok => { seek(0); return ok; });
+seek(Number(CM.Q.get('t') || 0));
+</script>
+</body>
+</html>
