@@ -159,8 +159,11 @@ def win(cp):
     return 50 + 50 * (2 / (1 + math.exp(-0.00368208 * max(-2000, min(2000, cp)))) - 1)
 
 
-def is_sacrifice(board_after, move, mover):
-    """The moved piece can be taken and the mover loses material on the exchange."""
+def is_sacrifice(board_after, move, mover, gain=0):
+    """The moved piece can be taken and the mover loses material on the exchange.
+
+    gain is the value of the piece the move captured: a trade (queen for queen,
+    rook for rook, knight for bishop) is not a sacrifice."""
     sq = move.to_square
     piece = board_after.piece_at(sq)
     if not piece or piece.piece_type in (chess.PAWN, chess.KING):
@@ -176,13 +179,14 @@ def is_sacrifice(board_after, move, mover):
     if not takers:
         return False
     low = min(VALUE[p] if p != chess.KING else 0 for p in takers)
-    return not defenders or low < VALUE[piece.piece_type]
+    lost = VALUE[piece.piece_type] - (low if defenders else 0)   # net loss when the piece is taken
+    return lost - gain >= 2
 
 
 def classify(loss, best, second_loss, sac, win_before, ply, book_plies):
     if ply < book_plies and loss <= 3:
         return "book"
-    if loss <= 2 and sac:   # a sound sacrifice of a piece, also inside a winning attack
+    if loss <= 2 and sac and win_before >= 15:   # a sound sacrifice, not a desperate one in a lost position
         return "brilliant"
     if loss <= 2 and second_loss is not None and second_loss >= 15 and win_before < 90:
         return "great"
@@ -250,7 +254,7 @@ def cmd_analyze(a):
         w_best, w_after = win(best_cp), win(after_cp)
         loss = max(0.0, w_best - w_after)
         second_loss = (w_best - win(second_cp)) if second_cp is not None else None
-        sac = is_sacrifice(board, move, mover) or (captured is not None and VALUE[piece.piece_type] > VALUE[captured.piece_type] + 1
+        sac = is_sacrifice(board, move, mover, VALUE[captured.piece_type] if captured else 0) or (captured is not None and VALUE[piece.piece_type] > VALUE[captured.piece_type] + 1
                                                   and board.is_attacked_by(not mover, move.to_square))
         cls = classify(loss, move == best_move, second_loss, sac, w_best, ply, a.book_plies)
         white_cp = after_cp if mover == chess.WHITE else -after_cp
