@@ -47,5 +47,30 @@ try:  # optional: chess videos (scripts/chess_game.py; Stockfish is checked by `
     print(f"[ok] python-chess (optional, chess videos): {chess.__version__}")
 except ImportError:
     print(f"[optional] python-chess: not installed, only needed for chess videos\n        install: {sys.executable} -m pip install chess")
+try:  # optional: 3D. Blender for photoreal shots, WebGL on the GPU for three.js pages
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
+    from blender3d import find_blender
+    bl = find_blender()
+    ver = subprocess.run([bl, "-b", "--factory-startup", "--version"], capture_output=True, text=True, timeout=120).stdout.splitlines()[0]
+    print(f"[ok] blender (optional, photoreal 3D): {ver} ({bl})")
+except SystemExit:
+    print("[optional] blender: not found, only needed for photoreal 3D product shots\n"
+          "        install: https://www.blender.org/download/ (4.2 or newer), or winget install BlenderFoundation.Blender")
+except Exception as e:  # noqa: BLE001
+    print(f"[optional] blender: found but did not start ({str(e)[:80]})")
+try:
+    from playwright.sync_api import sync_playwright
+    angle = {"win32": "d3d11", "darwin": "metal"}.get(sys.platform, "vulkan")
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(args=["--enable-gpu", "--ignore-gpu-blocklist", f"--use-angle={angle}", "--enable-unsafe-swiftshader"])
+        pg = b.new_page()
+        gpu = pg.evaluate("""() => { const c = document.createElement('canvas').getContext('webgl2');
+            if (!c) return 'none'; const e = c.getExtension('WEBGL_debug_renderer_info');
+            return e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'webgl2'; }""")
+        b.close()
+    soft = "SwiftShader" in gpu or gpu == "none"
+    print(f"[{'optional' if soft else 'ok'}] webgl (three.js 3D pages): {gpu}" + ("  (software rendering: 3D pages render slowly)" if soft else ""))
+except Exception as e:  # noqa: BLE001
+    print(f"[optional] webgl: check failed ({str(e)[:80]})")
 print("READY" if ok else "NOT READY")
 sys.exit(0 if ok else 1)

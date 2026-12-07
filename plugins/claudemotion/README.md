@@ -8,6 +8,8 @@ Motion-graphics videos as code. Claude plans the video with you, builds a web pa
 |---|---|
 | `/claudemotion:setup [style] [short\|long]` | Checks Python, numpy, Pillow, Playwright/Chromium and ffmpeg, then sets up the current folder as a video project (`claudemotion.json`, `engine/`, `audio/`, `out/`, `demo.html`). |
 | `/claudemotion:new <idea>` | Starts a video: asks the open questions, analyzes the song, shows the plan on the beat grid or timeline, then builds and renders. |
+| `/claudemotion:3d <idea>` | A 3D video: photoreal product films rendered with Blender (Cycles), shot by shot like an Apple film, or fast 3D motion with three.js. |
+| `/claudemotion:remake <video> <your product>` | Takes a reference video apart (cuts, keyframes, camera moves, colors) and rebuilds it shot by shot with your product, words and colors. |
 | `/claudemotion:styles [name]` | Describes the styles or sets the project's default style. |
 
 The `claudemotion` skill also triggers on plain requests like "make a launch video" or "mach ein Video".
@@ -16,6 +18,8 @@ The `claudemotion` skill also triggers on plain requests like "make a launch vid
 
 - **Short**: 1440x1440, beat-synced, seamless loop (last frame = first frame).
 - **Long**: 1920x1080 16:9, 60 fps, scenes in seconds, beat sync optional, no loop, music fade-out.
+- **3D**: Blender shots (`scripts/blender3d.py`, library `scripts/blender/cmb.py`: studio light, materials, phone, chip, tiles, glass shapes, 3D text and logos, your own models, camera moves) rendered to footage and cut with titles in `templates/3d-film.html`; or a three.js page (`templates/3d.html`, `engine/3d/`).
+- **Remake**: `scripts/remake.py analyze|frames|compare` for a reference video; the remake uses any of the other formats. Timing, shots and moves are copied; footage, logos, product, copy and music are never.
 
 ## Styles
 
@@ -26,7 +30,7 @@ The `claudemotion` skill also triggers on plain requests like "make a launch vid
 
 ## Requirements
 
-Python 3.9+, `pip install numpy pillow playwright`, `python -m playwright install chromium`, ffmpeg with libx264 on PATH, Node.js (for the session hook), internet access for Google Fonts during rendering.
+Python 3.9+, `pip install numpy pillow playwright`, `python -m playwright install chromium`, ffmpeg with libx264 on PATH, Node.js (for the session hook), internet access for Google Fonts during rendering. For photoreal 3D: Blender 4.2+ and ideally an NVIDIA RTX GPU (OptiX). three.js r187 and opentype.js are bundled (MIT, `engine/3d/LICENSES.txt`).
 
 ## Session hook
 

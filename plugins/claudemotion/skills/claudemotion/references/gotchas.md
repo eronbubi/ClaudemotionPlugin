@@ -20,3 +20,12 @@
 - **Long sound files and voice-over (TTS)**: generate line by line, trim silence, check every line's length against its text (runaway generations are 3-5x too long) and transcribe the result once to catch wrong words.
 - **4 subframes** show faint ghost copies on very fast motion; 8 subframes halve them at double render time. Mention it when relevant.
 - **Spinner/blur on `#cam`**: never put `filter`, `opacity` or `will-change` on `#cam` in glass (isolates the backdrop) or in any style (blurry text when scaled). The drawn style's pencil filter on `#cam` is the one deliberate exception.
+
+## 3D
+- three.js product shots from primitives look like toys: products go to Blender (`workflow-3d.md`). The user rejected the first three.js phone.
+- A 3D page must load `engine/3d/three.bundle.js` by that file name: `render.py` turns on the GPU only when it finds it (or pass `--gl gpu`). On SwiftShader (no GPU) frames take several times longer.
+- file:// pages cannot fetch files and WebGL refuses file:// images: pack models, fonts, SVGs and images with `pack3d.py` and load them with a script tag.
+- Blender units are 10 cm (a phone is 1.47 units tall). Real-scale lenses (70-100 mm) need `B.fit` for the distance, or the product is cropped.
+- In the dark studio the floor is a veil over a mirrored copy of every object marked `product`; objects you build yourself with `B.slab` and friends need `root["product"] = True` to get a reflection.
+- Review Blender shots with `blender3d.py still --scale 50` first: a still costs seconds, a full shot minutes.
+- One Blender render at a time: two at once share the GPU and both get slower.

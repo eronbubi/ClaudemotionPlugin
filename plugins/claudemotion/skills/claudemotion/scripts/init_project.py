@@ -8,6 +8,8 @@ Creates (never overwrites existing files):
   audio/  out/        song files and render output
   footage/            edit format only: clips unpacked by scripts/footage.py
   demo.html / edit.html  a working example page (edit.html for the edit format)
+  3d format: video.html from templates/3d-film.html (Blender shots cut with titles),
+             3d.html (the three.js example), shots/ renders/ footage/ assets3d/
 """
 import argparse
 import json
@@ -21,7 +23,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder", nargs="?", default=".")
     ap.add_argument("--style", default="standard", choices=["standard", "drawn", "glass", "funny"])
-    ap.add_argument("--format", default="short", choices=["short", "long", "edit", "chess"])
+    ap.add_argument("--format", default="short", choices=["short", "long", "edit", "chess", "3d"])
     ap.add_argument("--output", default=str(Path.home() / "Downloads"))
     a = ap.parse_args()
     root = Path(a.folder).resolve()
@@ -31,7 +33,7 @@ def main():
         print("exists:", cfg)
     else:
         cfg.write_text(json.dumps({"style": a.style, "format": a.format, "output": a.output,
-                                   "fps": 60, "size": [1920, 1080] if a.format in ("long", "edit", "chess") else [1440, 1440]}, indent=2))
+                                   "fps": 60, "size": [1920, 1080] if a.format in ("long", "edit", "chess", "3d") else [1440, 1440]}, indent=2))
         print("created:", cfg)
     eng = root / "engine"
     if eng.exists():
@@ -39,14 +41,18 @@ def main():
     else:
         shutil.copytree(SKILL / "templates" / "engine", eng)
         print("copied:", eng)
-    extra = {"edit": ["footage"], "chess": ["chess"]}.get(a.format, [])
+    extra = {"edit": ["footage"], "chess": ["chess"], "3d": ["footage", "shots", "renders", "assets3d"]}.get(a.format, [])
     for d in ["audio", "out"] + extra:
         (root / d).mkdir(exist_ok=True)
-    src, name = {"edit": ("edit.html", "edit.html"), "chess": ("chess.html", "video.html")}.get(a.format, ("demo.html", "demo.html"))
+    src, name = {"edit": ("edit.html", "edit.html"), "chess": ("chess.html", "video.html"),
+                 "3d": ("3d-film.html", "video.html")}.get(a.format, ("demo.html", "demo.html"))
     demo = root / name
     if not demo.exists():
         shutil.copy(SKILL / "templates" / src, demo)
         print("copied:", demo)
+    if a.format == "3d" and not (root / "3d.html").exists():
+        shutil.copy(SKILL / "templates" / "3d.html", root / "3d.html")
+        print("copied:", root / "3d.html")
     print("project ready:", root)
 
 

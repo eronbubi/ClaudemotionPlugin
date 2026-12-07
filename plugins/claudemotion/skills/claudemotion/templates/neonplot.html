@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en" data-style="standard" data-mode="long" data-beat="1">
+<head>
+<meta charset="utf-8">
+<title>Claudemotion NeonPlot</title>
+<script src="engine/engine.js"></script>
+<script src="engine/styles/standard.js"></script>
+<script src="engine/npchart.js"></script>
+<script src="neonplot/data.js"></script>
+<script src="neonplot/voice.js" onerror="window.NP_VOICE = []"></script>
+</head>
+<body>
+<script>
+'use strict';
+/* A NeonPlot package as a video. Data: neonplot/data.js (scripts/neonplot.py load),
+   voice: neonplot/voice.js (neonplot.py voice). The chart is pure code built from the
+   data (engine/npchart.js, copied into this project: adapt its motion and layout to
+   each video's concept); everything around it - camera, effects, texts, captions,
+   counters - lives here. NeonPlot's own renderer is never used.
+   16:9 by default; render 9:16 packages with --w 1080 --h 1920.
+   Change CFG and the TEXT/FOCUS overrides for each video; keep seek(t) pure. */
+const NPD = window.NP, P = NPD.project, BR = NPD.brief || {}, SUM = NPD.summary || {};
+const VOICE = window.NP_VOICE || [];
+const D = SUM.durationSeconds || P.duration || 6;          // chart seconds in NeonPlot
+const CFG = {
+  intro: BR.hook ? 2.8 : 0.8,      // seconds before the chart starts
+  chart: D,                        // base video seconds for the whole chart animation (raise it for a long voiceover)
+  hold: 1.4,                       // after the chart is complete
+  outro: BR.outro ? 3.4 : 1.4,
+  fx: Math.max(0, Math.min(1, (BR.fx ?? 60) / 100)),
+  look: BR.look || 'neon',
+  lang: (BR.language || 'German').toLowerCase().startsWith('germ') ? 'de-DE' : 'en-US',
+  pushIn: 0.05,                    // slow camera push over the chart
+  unit: '',                        // e.g. ' CHF' after the values in labels
+  autoY: null,                     // { pad: 1.2, min: 500 }: the y axis grows with the highest value so far (line charts)
+};
+const TEXT = { hook: BR.hook || '', outro: BR.outro || '' };
+const FOCUS = {};                  // event index -> [x, y] (0..1 of the frame) or a function returning it, for zoom, spotlight and the callout pin
+
+CM.mount();
+CM.states({ hidden: { w: 0, h: 0, r: 0, tone: 'surface', zoom: 1 } }, [['hidden', -1]]);
+const { h, c01 } = CM;
+const sm = CM.smooth;
+const W = CM.W, H = CM.H, TALL = H > W;
+const APP = SUM.appearance || {};
+const look0 = BR.look || 'motion';
+const CH0 = { look: look0, light: APP.background === 'white' };
+
+const MODE = SUM.chart || P.mode || 'line';
+const env = (t, t0, a, hold, r) => sm((t - t0) / a) * (1 - sm((t - t0 - a - hold) / r));
+
+/* ---------- chart time with slow motion around 'slowmo' events ---------- */
+const EVENTS = (SUM.events || P.events || []).filter(e => (e.text || '').trim()).map((e, i, all) => {
+  let fx = e.fx || 'auto';
+  if (fx === 'auto') fx = i === all.length - 1 && CFG.fx >= 0.35 ? 'confetti' : ['zoom', 'flash', 'spotlight', 'shake'][i % 4];
+  return { ...e, i, fx };
+});
+const SLOW = EVENTS.filter(e => e.fx === 'slowmo').map(e => e.at);
+const speedAt = c => SLOW.reduce((s, at) => Math.min(s, 1 - 0.7 * sm((c - at + 0.5) / 0.3) * (1 - sm((c - at - 1.1) / 0.3))), 1);
+const DT = 1 / 240, TABLE = [0];
+for (let c = 0; c < D && TABLE.length < 1e6;) { c = Math.min(D, c + (D / CFG.chart) * speedAt(c) * DT); TABLE.push(c); }
+const CHART_LEN = (TABLE.length - 1) * DT;
+const chartSec = u => { if (u <= 0) return 0; const k = u / DT, i = Math.floor(k); return i >= TABLE.length - 1 ? D : TABLE[i] + (TABLE[i + 1] - TABLE[i]) * (k - i); };
+const videoAt = c => { let lo = 0, hi = TABLE.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (TABLE[m] < c) lo = m + 1; else hi = m; } return CFG.intro + lo * DT; };
+EVENTS.forEach(e => { e.t = videoAt(Math.min(e.at, D)); });
+const T_CHART_END = CFG.intro + CHART_LEN;
+const T_OUTRO = T_CHART_END + CFG.hold;
+CM.timeline(T_OUTRO + CFG.outro);
+
+/* ---------- data helpers (absolute values from the package summary) ---------- */
+const SERIES = (SUM.series || []).map(s => ({ ...s, points: (s.points || []).slice().sort((a, b) => a[0] - b[0]) }));
+const valueAt = (s, x) => {
+  const p = s.points; if (!p.length || x < p[0][0]) return null;
+  for (let i = 1; i < p.length; i++) if (x <= p[i][0]) { const f = (x - p[i - 1][0]) / Math.max(1e-9, p[i][0] - p[i - 1][0]); return p[i - 1][1] + f * (p[i][1] - p[i - 1][1]); }
+  return p[p.length - 1][1];
+};
+const [VMIN, VMAX] = SUM.valueRange || [0, 1];
+const NUM = new Intl.NumberFormat(CFG.lang, { maximumFractionDigits: Math.abs(VMAX - VMIN) < 20 ? 1 : 0 });
+const leaderAt = x => SERIES.reduce((best, s) => { const v = valueAt(s, x); return v !== null && (!best || v > best.v) ? { s, v } : best; }, null);
+/* where the action is, as a frame fraction (line charts: the head of the leading line) */
+function focusAt(x, i) {
+  if (FOCUS[i]) return typeof FOCUS[i] === 'function' ? FOCUS[i]() : FOCUS[i];
+  const [fx0, fy0] = CH.focus(x);
+  return [(inset + fx0 * FW) / W, (inset + fy0 * FH) / H];
+}
+
+/* ---------- layers ---------- */
+const inset = 0, FW = W, FH = H;
+const CH = NP_CHART.make({ w: FW, h: FH, tall: TALL, data: SUM, look: CH0.look, light: CH0.light, lang: CFG.lang, start: CFG.intro, unit: CFG.unit || '', autoY: CFG.autoY });
+const ST = CH.style, UI = ST.ui, LOOK = CH.look;
+const COLORS = CH.colors.length ? CH.colors : ['#5EFFD0'];
+const ACCENT = COLORS[0];
+const INK = UI.ink, MUTED = UI.muted;
+const LIGHTUI = LOOK === 'clean' || LOOK === 'neonLight' || LOOK === 'motion';
+const fontLink = h('link', document.head); const fontsCss = new Promise(res => { fontLink.onload = res; fontLink.onerror = res; }); fontLink.rel = 'stylesheet'; fontLink.href = NP_CHART.FONT_HREF;
+const UIF = `"${UI.font}", "Geist", system-ui, sans-serif`;
+const up = t => (UI.upper ? String(t).toUpperCase() : String(t));
+const panelCss = (accent) => ({ background: UI.panel, boxShadow: UI.shadow ? `${UI.shadow}, inset 0 0 0 1px ${UI.border}` : `0 24px 70px -24px rgba(0,0,0,0.6), inset 0 0 0 ${LOOK === 'clean' ? 2 : 2}px ${UI.border === 'accent' ? accent : UI.border}${UI.glow ? `, 0 0 30px -4px ${UI.glow}` : ''}`, borderRadius: UI.radius + 'px', backdropFilter: UI.blur ? `blur(${UI.blur}px)` : 'none' });
+CM.els.bg.style.background = '#000';
+const scene = h('div', null, { position: 'absolute', inset: '0', transformOrigin: '0 0' });
+CM.els.stage.insertBefore(scene, CM.els.fx);
+const frame = h('div', scene, { position: 'absolute', left: '0', top: '0', width: W + 'px', height: H + 'px', overflow: 'hidden' });
+const chart = h('canvas', frame, { position: 'absolute', inset: '0', width: '100%', height: '100%' });
+chart.width = 2 * W; chart.height = 2 * H;
+const ctx = chart.getContext('2d', { alpha: false });
+const bloomOn = ST.bloom > 0;
+const bloom = h('canvas', frame, { position: 'absolute', inset: '0', width: '100%', height: '100%', mixBlendMode: 'screen', filter: `blur(${TALL ? 14 : 16}px)`, opacity: '0', display: bloomOn ? 'block' : 'none' });
+bloom.width = chart.width / 4; bloom.height = chart.height / 4;
+const bctx = bloom.getContext('2d');
+const spot = h('div', frame, { position: 'absolute', inset: '0', opacity: '0' });
+const vignette = h('div', frame, { position: 'absolute', inset: '0', background: 'radial-gradient(120% 90% at 50% 45%, transparent 60%, rgba(0,0,0,0.55))', display: LIGHTUI || LOOK === 'news' ? 'none' : 'block' });
+const scan = h('div', frame, { position: 'absolute', inset: '0', display: LOOK === 'retro' ? 'block' : 'none', background: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.2) 0 2px, transparent 2px 5px)', mixBlendMode: 'multiply' });
+const grain = h('canvas', frame, { position: 'absolute', inset: '0', width: '100%', height: '100%', opacity: LOOK === 'clean' ? '0.06' : '0.035', mixBlendMode: LIGHTUI ? 'multiply' : 'overlay', display: ST.grain === 0 ? 'none' : 'block' });
+grain.width = 480; grain.height = Math.round(480 * H / W);
+const gctx = grain.getContext('2d'), GIMG = gctx.createImageData(grain.width, grain.height);
+const fx = h('canvas', CM.els.fx, { position: 'absolute', inset: '0', width: '100%', height: '100%' });
+fx.width = W; fx.height = H;
+const fctx = fx.getContext('2d');
+const flash = h('div', CM.els.fx, { position: 'absolute', inset: '0', background: LIGHTUI ? ACCENT : '#FFFFFF', opacity: '0' });
+
+/* intro hook, event callouts, captions, counters, outro */
+const big = TALL ? 96 : 104;
+const wordsEl = (parent, text, css) => { const box = h('div', parent, css); text.split(/\s+/).filter(Boolean).forEach(w => h('span', box, { display: 'inline-block', marginRight: '0.26em', whiteSpace: 'nowrap' }, w)); return box; };
+const introEl = h('div', CM.els.fx, { position: 'absolute', inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 8%', background: UI.veil, backdropFilter: UI.blur ? 'blur(18px)' : 'none' });
+const hookEl = wordsEl(introEl, up(TEXT.hook), { fontFamily: UIF, fontSize: (UI.serif ? big * 1.25 : UI.upper ? big * 0.8 : big) + 'px', lineHeight: '1.04', fontWeight: UI.weight, letterSpacing: UI.serif ? '-0.02em' : UI.upper ? '0.01em' : '-0.045em', color: UI.veilInk || INK, textAlign: 'center', textShadow: UI.glow ? `0 0 30px ${UI.glow}` : 'none' });
+const call = h('div', CM.els.fx, { position: 'absolute', left: '0', top: '0', maxWidth: TALL ? '80%' : '40%', padding: TALL ? '24px 36px' : '20px 34px', ...panelCss(ACCENT), fontFamily: UIF, fontSize: (UI.serif ? 58 : UI.upper ? 40 : 46) * (TALL ? 1.12 : 1) + 'px', lineHeight: '1.12', fontWeight: UI.weight, letterSpacing: UI.upper ? '0.02em' : '-0.03em', color: INK, textAlign: 'center', opacity: '0' });
+let pin = null;   /* the callout points at the moment's spot in the chart */
+const capBox = h('div', CM.els.fx, { position: 'absolute', left: '50%', bottom: TALL ? '7%' : '3%', maxWidth: TALL ? '88%' : '74%', padding: '12px 26px', borderRadius: '18px', background: UI.caption, backdropFilter: UI.blur ? 'blur(16px)' : 'none', borderRadius: Math.min(18, UI.radius) + 'px', fontFamily: '"Geist", system-ui, sans-serif', fontSize: TALL ? '44px' : '38px', lineHeight: '1.22', fontWeight: 600, color: '#FFFFFF', textAlign: 'center', opacity: '0', display: BR.captions === false ? 'none' : 'block' });
+const hud = h('div', CM.els.fx, { position: 'absolute', right: TALL ? '5%' : '2.6%', top: TALL ? '13%' : '3%', padding: '12px 22px', ...panelCss(ACCENT), fontFamily: UIF, textAlign: 'right', opacity: '0', display: BR.counters !== false && (MODE === 'line' || MODE === 'race') && SERIES.length ? 'block' : 'none' });
+const hudName = h('div', hud, { fontFamily: '"Geist", system-ui, sans-serif', fontSize: '22px', fontWeight: 600, letterSpacing: '0.02em', color: MUTED });
+const hudVal = h('div', hud, { fontSize: (UI.upper ? 0.82 : 1) * (TALL ? 64 : 56) + 'px', lineHeight: '1', fontWeight: UI.weight, letterSpacing: UI.upper ? '0' : '-0.04em', fontVariantNumeric: 'tabular-nums' });
+const newsBar = h('div', CM.els.fx, { position: 'absolute', left: '0', right: '0', bottom: '0', height: TALL ? '120px' : '84px', display: LOOK === 'news' ? 'flex' : 'none', alignItems: 'center', gap: '22px', padding: '0 34px', background: 'linear-gradient(90deg,#C8102E,#8A0B20)', color: '#fff', fontFamily: UIF, fontSize: TALL ? '36px' : '32px', fontWeight: 500, letterSpacing: '0.03em', overflow: 'hidden', whiteSpace: 'nowrap' });
+h('div', newsBar, { padding: '6px 14px', background: '#fff', color: '#C8102E', borderRadius: '8px', fontSize: '0.8em', letterSpacing: '0.08em' }, 'LIVE');
+const tickWrap = h('div', newsBar, { flex: '1', overflow: 'hidden', whiteSpace: 'nowrap' });
+const ticker = h('div', tickWrap, { display: 'inline-block' }, up(SUM.title || P.title || ''));
+let tickerText = '';   /* only what has happened so far: no spoilers */
+const outroEl = h('div', CM.els.fx, { position: 'absolute', inset: '0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '26px', padding: '0 8%', background: UI.veil, backdropFilter: UI.blur ? 'blur(18px)' : 'none' });
+const outroText = wordsEl(outroEl, up(TEXT.outro), { fontFamily: UIF, fontSize: (UI.serif ? big * 1.25 : UI.upper ? big * 0.8 : big) + 'px', lineHeight: '1.04', fontWeight: UI.weight, letterSpacing: UI.serif ? '-0.02em' : UI.upper ? '0.01em' : '-0.045em', color: UI.veilInk || INK, textAlign: 'center', textShadow: UI.glow ? `0 0 30px ${UI.glow}` : 'none' });
+const outroBar = h('div', outroEl, { height: '10px', borderRadius: '5px', background: `linear-gradient(90deg, ${COLORS.join(',') || ACCENT}${COLORS.length < 2 ? ',' + ACCENT : ''})` });
+
+const springIn = (el, t0, t, dy = 26, from = 0.92) => {
+  const s = CM.S(t - t0, 15, 0.72);
+  el.style.opacity = c01(s * 1.4).toFixed(3);
+  el.style.transform = `${el.dataset.pre || ''} translateY(${(dy * (1 - s)).toFixed(1)}px) scale(${(from + (1 - from) * s).toFixed(4)})`;
+  return s;
+};
+const wordReveal = (box, t0, t, gap = 0.09) => [...box.children].forEach((w, i) => springIn(w, t0 + i * gap, t, 38, 0.8));
+
+/* ---------- confetti (closed form) ---------- */
+const CONF = EVENTS.filter(e => e.fx === 'confetti').map(e => e.t);
+const PARTS = Array.from({ length: 160 }, (_, i) => ({ side: i % 2, a: CM.rand(i, 1), b: CM.rand(i, 2), c: CM.rand(i, 3), col: COLORS.concat(['#FFFFFF', '#FFE573'])[i % (COLORS.length + 2)] }));
+function drawConfetti(t) {
+  for (const t0 of CONF) {
+    const tau = t - t0; if (tau < 0 || tau > 3.2) continue;
+    for (const p of PARTS) {
+      const dir = p.side ? -1 : 1, sp = (0.95 + 0.6 * p.a) * H * 1.45;
+      const ang = (58 + 24 * p.b) * Math.PI / 180;
+      const x = (p.side ? W : 0) + dir * Math.cos(ang) * sp * tau * 0.8, y = H - Math.sin(ang) * sp * tau + 0.5 * H * 1.7 * tau * tau;
+      const k = 1 - sm((tau - 2.2) / 1);
+      fctx.save(); fctx.globalAlpha = k; fctx.translate(x, y); fctx.rotate(tau * (4 + 6 * p.c) * dir); fctx.scale(1, Math.cos(tau * (5 + 5 * p.a)));
+      fctx.fillStyle = p.col; fctx.fillRect(-9, -5, 18, 10); fctx.restore();
+    }
+  }
+}
+
+function seek(tIn) {
+  const t = CM.time(tIn);
+  CM.render(t);
+  const u = t - CFG.intro, c = chartSec(Math.min(Math.max(u, 0), CHART_LEN)), x = c / D;
+  /* chart */
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  CH.draw(ctx, x, t);
+  /* film grain, seeded per frame */
+  if (ST.grain !== 0) { const d = GIMG.data, f = Math.floor(t * 30); for (let i = 0; i < d.length; i += 4) { const v = 255 * CM.rand(i * 0.37 + f * 13.1, 5); d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } gctx.putImageData(GIMG, 0, 0); }
+  if (bloomOn) { bctx.clearRect(0, 0, bloom.width, bloom.height); bctx.drawImage(chart, 0, 0, bloom.width, bloom.height); bloom.style.opacity = (ST.bloom * (0.45 + 0.5 * CFG.fx)).toFixed(3); }
+  /* camera: push-in, event zooms, shakes */
+  let zoom = 1 + CFG.pushIn * CFG.fx * sm(u / Math.max(1, CHART_LEN)), fxp = [0.5, 0.5], sx = 0, sy = 0, flashA = 0, spotA = 0, glitch = 0;
+  for (const e of EVENTS) {
+    const k = env(t, e.t - 0.25, 0.45, 1.6, 0.7);
+    if (k <= 0) continue;
+    const f = focusAt(Math.min(1, e.at / D), e.i);
+    if (e.fx === 'zoom' || e.fx === 'spotlight' || e.fx === 'slowmo') { zoom *= 1 + (0.03 + 0.05 * CFG.fx) * k;   /* gentle: the whole chart stays readable */ fxp = [fxp[0] + (f[0] - fxp[0]) * k, fxp[1] + (f[1] - fxp[1]) * k]; }
+    if (e.fx === 'spotlight') { spotA = Math.max(spotA, k); fxp = f; }
+    if (e.fx === 'flash') flashA = Math.max(flashA, (0.25 + 0.55 * CFG.fx) * Math.exp(-Math.max(0, t - e.t) / 0.16) * (t >= e.t ? 1 : 0));
+    if (e.fx === 'shake') zoom = 1 + (zoom - 1) * (1 - k);   /* open up to show the drop */
+    if (e.fx === 'shake' && t >= e.t) { const d = (14 + 30 * CFG.fx) * Math.exp(-(t - e.t) / 0.35); sx += d * Math.sin((t - e.t) * 61); sy += d * Math.cos((t - e.t) * 47); }
+    if (e.fx === 'glitch' && t >= e.t && t < e.t + 0.55) glitch = 1;
+    if (e.fx === 'confetti') { zoom *= 1 + 0.06 * CFG.fx * k; }
+  }
+  const introK = 1 - sm((t - CFG.intro + 0.45) / 0.55);
+  zoom *= 1 + 0.12 * introK;
+  const ox = fxp[0] * W, oy = fxp[1] * H;
+  const gx = glitch ? (CM.rand(Math.floor(t * 30), 7) - 0.5) * 40 : 0;
+  scene.style.transform = `translate(${(ox - zoom * ox + sx + gx).toFixed(2)}px,${(oy - zoom * oy + sy).toFixed(2)}px) scale(${zoom.toFixed(5)})`;
+  scene.style.filter = (introK > 0.01 ? `blur(${(10 * introK).toFixed(2)}px) ` : '') + (glitch ? 'drop-shadow(8px 0 0 rgba(255,0,90,0.75)) drop-shadow(-8px 0 0 rgba(0,240,255,0.75))' : '') || 'none';
+  flash.style.opacity = flashA.toFixed(3);
+  spot.style.opacity = (spotA * (0.55 + 0.35 * CFG.fx)).toFixed(3);
+  spot.style.background = `radial-gradient(circle at ${(fxp[0] * 100).toFixed(1)}% ${(fxp[1] * 100).toFixed(1)}%, transparent 12%, rgba(0,0,0,0.82) 42%)`;
+  /* intro */
+  introEl.style.display = TEXT.hook && t < CFG.intro + 0.1 ? 'flex' : 'none';
+  if (TEXT.hook) { introEl.style.opacity = (1 - sm((t - CFG.intro + 0.4) / 0.45)).toFixed(3); wordReveal(hookEl, 0.15, t); }
+  /* counter */
+  const lead = u > 0 ? leaderAt(Math.min(1, x)) : null;
+  if (lead && hud.style.display !== 'none') {
+    hudName.textContent = lead.s.name; hudVal.textContent = NUM.format(lead.v); hudVal.style.color = (LIGHTUI || UI.panel === '#FFFFFF') && CM.rgb(lead.s.color).reduce((a, v, i) => a + v * [0.299, 0.587, 0.114][i], 0) > 165 ? CM.css(CM.mix(CM.rgb(lead.s.color), [0, 0, 0], 0.4)) : lead.s.color;
+    hud.style.opacity = (sm(u / 0.5) * (1 - sm((t - T_OUTRO) / 0.4))).toFixed(3);
+  } else hud.style.opacity = '0';
+  /* event callout: until the next event, at most 3 s */
+  const cur = EVENTS.filter(e => t >= e.t - 0.05).pop();
+  if (cur && t < T_OUTRO) {
+    const next = EVENTS[cur.i + 1], end = Math.min(cur.t + 3, next ? next.t - 0.1 : Infinity);
+    if (call.textContent !== up(cur.text)) call.textContent = up(cur.text);
+    const col = COLORS[cur.i % COLORS.length] || ACCENT;
+    Object.assign(call.style, panelCss(col));
+    /* the spot on screen: the chart point through the current camera */
+    const f = focusAt(Math.min(1, cur.at / D), cur.i);
+    const px = ox - zoom * ox + sx + gx + zoom * f[0] * W, py = Math.min(H - 150, oy - zoom * oy + sy + zoom * f[1] * H);
+    const bw = call.offsetWidth, bh = call.offsetHeight, gap = TALL ? 110 : 90, minTop = TALL ? 280 : 150;
+    const pinned = MODE === 'line' || MODE === 'boxplot';
+    const above = pinned ? py - bh - gap * 0.6 >= minTop : true;
+    /* line charts: a bubble pinned to the spot; other charts: a card in the top row (16:9) or under the chart (9:16) */
+    const bx = pinned ? Math.max(40, Math.min(W - bw - 40, px - bw - 40)) :   /* left of the point: the head labels sit to its right */ TALL ? (W - bw) / 2 : W - bw - (hud.style.display !== 'none' ? W * 0.026 + hud.offsetWidth + 24 : 40);
+    const by = pinned ? (above ? py - bh - gap * 0.6 : Math.min(H - bh - 40, py + gap * 0.6)) : TALL ? CH.P.b + 70 : H * 0.03;
+    call.style.left = bx.toFixed(1) + 'px'; call.style.top = by.toFixed(1) + 'px';
+    springIn(call, cur.t, t, above ? 24 : -24, 0.86);
+    const a = c01(CM.S(t - cur.t, 15, 0.72) * 1.4) * (1 - sm((t - end + 0.3) / 0.3));
+    call.style.opacity = a.toFixed(3);
+    pin = a > 0.01 && pinned ? { px, py, ex: Math.max(bx + 24, Math.min(bx + bw - 24, px)), ey: above ? by + bh : by, a, col, k: CM.S(t - cur.t, 10, 0.8) } : null;
+  } else { call.style.opacity = '0'; pin = null; }
+  /* captions with a word highlight */
+  const line = VOICE.find(l => t >= l.start - 0.05 && t < l.start + l.seconds + 0.25);
+  if (line && BR.captions !== false) {
+    const words = line.text.split(/\s+/), k = c01((t - line.start) / line.seconds), on = Math.floor(k * words.length + 0.0001);
+    capBox.innerHTML = words.map((w, i) => `<span style="color:${i < on ? '#FFFFFF' : 'rgba(255,255,255,0.5)'}">${w.replace(/</g, '&lt;')}</span>`).join(' ');
+    capBox.dataset.pre = 'translateX(-50%)';
+    springIn(capBox, line.start - 0.05, t, 14, 0.96);
+  } else capBox.style.opacity = '0';
+  { const past = EVENTS.filter(e => t >= e.t).map(e => e.text).reverse(), txt = up([...past, SUM.title || P.title].filter(Boolean).join('   •   ') + '   •   '); if (txt !== tickerText) { tickerText = txt; ticker.textContent = txt.repeat(3); } }
+  ticker.style.transform = `translateX(${(-((t * 160) % Math.max(1, ticker.scrollWidth / 3))).toFixed(1)}px)`;
+  /* effects canvas */
+  fctx.clearRect(0, 0, W, H);
+  if (pin) {
+    fctx.save(); fctx.globalAlpha = pin.a; fctx.strokeStyle = pin.col; fctx.lineWidth = 3; fctx.lineCap = 'round';
+    if (ST.glow) { fctx.shadowColor = pin.col; fctx.shadowBlur = 14; }
+    fctx.beginPath(); fctx.moveTo(pin.ex, pin.ey); fctx.lineTo(pin.ex + (pin.px - pin.ex) * pin.k, pin.ey + (pin.py - pin.ey) * pin.k); fctx.stroke();
+    fctx.beginPath(); fctx.arc(pin.px, pin.py, 16 + 10 * (1 - pin.k), 0, 7); fctx.stroke();
+    fctx.fillStyle = pin.col; fctx.beginPath(); fctx.arc(pin.px, pin.py, 7, 0, 7); fctx.fill(); fctx.restore();
+  }
+  drawConfetti(t);
+  /* outro */
+  const ok = sm((t - T_OUTRO) / 0.5);
+  outroEl.style.display = t > T_OUTRO ? 'flex' : 'none';
+  outroEl.style.opacity = ok.toFixed(3);
+  if (TEXT.outro) wordReveal(outroText, T_OUTRO + 0.1, t);
+  outroBar.style.width = (TALL ? 520 : 640) * CM.S(t - T_OUTRO - 0.3, 9, 0.8) + 'px';
+}
+
+function soundEvents() {
+  if (BR.sfx === false) return [];
+  const map = { zoom: ['whoosh'], flash: ['pop'], shake: ['capture'], confetti: ['pop', 'chime'], glitch: ['key', 'key', 'key'], spotlight: ['chime'], slowmo: ['whistle_down'], none: [] };
+  const ev = [];
+  if (TEXT.hook) ev.push({ t: 0.15, beat: 0.5, type: 'pop', gain: 0.6 });
+  ev.push({ t: Math.max(0, CFG.intro - 0.35), beat: 0.5, type: 'whoosh', gain: 0.8 });
+  for (const e of EVENTS) (map[e.fx] || ['pop']).forEach((type, k) => ev.push({ t: Math.max(0, e.t - (type === 'whoosh' ? 0.25 : 0) + k * 0.07), beat: 0.5, type, gain: 0.85 }));
+  ev.push({ t: T_OUTRO, beat: 0.5, type: 'whoosh', gain: 0.7 });
+  if (TEXT.outro) ev.push({ t: T_OUTRO + 0.25, beat: 0.5, type: 'chime', gain: 0.6 });
+  return ev.sort((a, b) => a.t - b.t);
+}
+
+window.T = CM.T; window.B = CM.B; window.LOOP = CM.loop; window.seek = seek; window.soundEvents = soundEvents;
+window.NP_TIMES = { intro: CFG.intro, chartEnd: T_CHART_END, outro: T_OUTRO, events: EVENTS.map(e => ({ at: e.at, t: +e.t.toFixed(3), fx: e.fx, text: e.text })) };
+window.ready = fontsCss.then(() => CM.ready(ST.ready)).then(ok => { seek(0); return ok; });
+seek(Number(CM.Q.get('t') || 0));
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-style="studio" data-mode="long" data-beat="1">
+<head>
+<meta charset="utf-8">
+<title>Claudemotion 3D film</title>
+<script src="engine/engine.js"></script>
+<script src="engine/3d/cm3d.js"></script>
+<script src="footage/footage.js"></script>
+<script src="engine/edit.js"></script>
+</head>
+<body>
+<script>
+'use strict';
+/* The 3D film page: photoreal shots rendered by Blender (scripts/blender3d.py render,
+   which also adds each shot as footage) cut together, with titles, a light flash on
+   the cuts and the end card on top. Read it for the API, never copy its story.
+
+   Expects three shots added under the ids reveal, detail and hero:
+     python blender3d.py render shots/reveal.py --id reveal
+   2D and 3D mix freely: a 2D Claudemotion scene rendered to MP4 and added as footage
+   (python footage.py add out2d/video.mp4 --id info) is cut in like any shot; here an
+   optional clip "info" plays between detail and hero.
+   Units are seconds (beat=1, or the song's beat for cuts on the beat). */
+CM.mount();
+CM.noShape();
+const { c01 } = CM;
+const SH = ['reveal', 'detail', 'hero'];
+const missing = SH.filter(id => !CM.FOOTAGE.clips[id]);
+if (missing.length) {
+  document.body.insertAdjacentHTML('beforeend', `<p style="position:absolute;top:40px;left:40px;font:24px sans-serif;color:#fff">Render these shots first: ${missing.join(', ')}</p>`);
+  throw new Error('missing shots ' + missing.join(', '));
+}
+const C = id => CM.FOOTAGE.clips[id];
+
+/* ---------------- the cut: hard cuts on the beat, one dip through white ---------------- */
+const cut = CM.edl([
+  { clip: 'reveal', in: C('reveal').start, out: C('reveal').end },
+  { clip: 'detail', in: C('detail').start, out: C('detail').end, trans: { type: 'cut', dur: 0 } },
+  ...(C('info') ? [{ clip: 'info', in: C('info').start, out: C('info').end, trans: { type: 'zoom', dur: 0.4 } }] : []),
+  { clip: 'hero', in: C('hero').start, out: C('hero').end, trans: { type: 'dip', dur: 0.5, color: '#FFFFFF' } },
+]);
+const END = cut.end;
+CM.timeline(END + 0.01);
+const player = new CM.Cutter(cut);
+const seg = i => cut.segs[i < 0 ? cut.segs.length + i : i];   // seg(-1) = the last shot
+
+/* ---------------- titles (placeholders) ---------------- */
+/* titles sit where the product is not: the shots frame the product on the right third */
+const t1 = CM3D.text('Introducing', { x: 0.08, y: 0.4, size: 46, weight: 500, color: 'var(--muted)', align: 'left' });
+const t2 = CM3D.text('Product Name', { x: 0.08, y: 0.5, size: 140, weight: 700, align: 'left', gradient: ['#FFFFFF', '#8E929C'] });
+const t3 = CM3D.text('Built to the last detail.', { x: 0.06, y: 0.88, size: 64, weight: 600, align: 'left', words: true });
+const t4 = CM3D.text('Product Name', { x: 0.08, y: 0.45, size: 130, weight: 700, align: 'left', gradient: ['#FFFFFF', '#9DA2AD'] });
+const t5 = CM3D.text('Placeholder tagline.', { x: 0.08, y: 0.56, size: 44, weight: 500, color: 'var(--muted)', align: 'left' });
+
+function seek(tIn) {
+  const t = CM.time(tIn);
+  player.render(t);
+  CM3D.show(t1, t, 0.8, seg(0).end - 0.2);
+  CM3D.show(t2, t, 1.2, seg(0).end - 0.1, { blur: 24, rise: 40 });
+  CM3D.show(t3, t, seg(1).start + 0.4, seg(1).end - 0.1);
+  CM3D.show(t4, t, seg(-1).start + 1.0, END + 1, { out: 0.01 });
+  CM3D.show(t5, t, seg(-1).start + 1.5, END + 1, { out: 0.01 });
+}
+
+function soundEvents() {
+  const ev = [];
+  const add = (t, type, gain = 1) => ev.push({ t, beat: 0.5, type, gain });
+  add(0.05, 'riser', 0.5); add(1.2, 'impact', 0.5); add(1.25, 'shimmer', 0.5);
+  add(seg(1).start, 'thud', 0.8); add(seg(1).start + 0.4, 'word', 0.6);
+  if (cut.segs.length > 3) add(seg(2).start, 'whoosh', 0.6);
+  add(seg(-1).start - 0.25, 'swish', 0.7); add(seg(-1).start + 1.0, 'slam', 0.6); add(seg(-1).start + 1.5, 'paper', 0.5);
+  return ev.sort((x, y) => x.t - y.t);
+}
+
+window.T = CM.T; window.B = CM.B; window.LOOP = CM.loop; window.seek = seek; window.soundEvents = soundEvents;
+window.editAudio = () => cut.audio();
+window.ready = CM.ready().then(ok => { seek(0); return CM.settle().then(() => ok); });
+seek(Number(CM.Q.get('t') || 0));
+</script>
+</body>
+</html>

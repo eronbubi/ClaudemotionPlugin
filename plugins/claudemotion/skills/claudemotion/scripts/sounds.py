@@ -139,11 +139,156 @@ def chime():
     return norm(s * (1 - np.exp(-t / 0.002)))
 
 
+def band(n, lo, hi):
+    return lp(hp(noise(n), lo), hi)
+
+
+def reverb(x, dur=0.6, damp=3500, mix=0.28):
+    """A short room tail: the dry sound convolved with decaying filtered noise."""
+    t = t_axis(dur)
+    ir = lp(noise(len(t)), damp) * np.exp(-t / (dur / 5))
+    m = len(x) + len(ir) - 1
+    k = 1 << (m - 1).bit_length()
+    wet = np.fft.irfft(np.fft.rfft(x, k) * np.fft.rfft(ir, k), k)[:m]  # fast convolution
+    out = np.zeros(len(wet))
+    out[:len(x)] += x
+    out += mix * wet / np.max(np.abs(wet))
+    return norm(out)
+
+
+def tap(f=900, tau=0.016, nz=0.7, hi=5000, dur=0.12):
+    """A woody tap: a short body with an inharmonic overtone and a noise transient."""
+    t = t_axis(dur)
+    s = np.sin(2 * np.pi * f * t) * np.exp(-t / tau)
+    s += 0.45 * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t / (tau * 0.5))
+    s += nz * band(len(t), 300, hi) * np.exp(-t / 0.005)
+    return norm(s * (1 - np.exp(-t / 0.0008)))
+
+
+def snap():
+    """A dry finger snap."""
+    t = t_axis(0.1)
+    s = hp(noise(len(t)), 1800) * np.exp(-t / 0.0035)
+    s += 0.3 * band(len(t), 800, 4000) * np.exp(-t / 0.02)
+    s += 0.2 * np.sin(2 * np.pi * 1400 * t) * np.exp(-t / 0.004)
+    return norm(s)
+
+
+def paper():
+    """A paper flick."""
+    t = t_axis(0.12)
+    env = np.minimum(1, t / 0.006) * np.exp(-t / 0.03)
+    return norm(band(len(t), 1500, 8000) * env * (0.7 + 0.3 * np.sin(2 * np.pi * 90 * t)))
+
+
+def swish(dur=0.16):
+    """A short air swish (a small whoosh) for words that slide in."""
+    t = t_axis(dur)
+    rise = dur * 0.7
+    env = np.where(t < rise, (t / rise) ** 2, np.exp(-(t - rise) / 0.02))
+    return norm(band(len(t), 600, 5000) * env)
+
+
+def tink():
+    """A tiny glass tink: inharmonic partials that die fast."""
+    t = t_axis(0.12)
+    s = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t / d) for f, a, d in [(2637, 0.5, 0.035), (3951, 0.3, 0.02), (6200, 0.2, 0.01)])
+    s += 0.3 * hp(noise(len(t)), 4000) * np.exp(-t / 0.0015)
+    return norm(s)
+
+
+def typekey():
+    """A typewriter key: strike plus a quieter release."""
+    t = t_axis(0.09)
+    s = hp(noise(len(t)), 2000) * np.exp(-t / 0.002) + 0.4 * np.sin(2 * np.pi * 240 * t) * np.exp(-t / 0.01)
+    off = int(0.035 * SR)
+    s[off:] += 0.35 * hp(noise(len(t) - off), 2500) * np.exp(-t[:len(t) - off] / 0.0015)
+    return norm(s)
+
+
+def thud(f0=50):
+    """A soft low thump."""
+    t = t_axis(0.3)
+    f = f0 + 110 * np.exp(-t / 0.025)
+    s = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.11)
+    s += 0.3 * band(len(t), 100, 1500) * np.exp(-t / 0.006)
+    return norm(s)
+
+
+def slam(f0=58):
+    """A title word slamming down: thump, crack and a short room tail."""
+    t = t_axis(0.35)
+    s = thud(f0)[:len(t)]
+    s = np.pad(s, (0, len(t) - len(s)))
+    s += 0.6 * hp(noise(len(t)), 1000) * np.exp(-t / 0.008)
+    s += 0.35 * tap(300, 0.02, 0.3, 3000, 0.35)
+    return reverb(norm(s), 0.5, 3000, 0.25)
+
+
+def impact():
+    """A big hit for drops and reveals: a sub boom with a long tail."""
+    t = t_axis(1.2)
+    f = 34 + 70 * np.exp(-t / 0.05)
+    s = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.35)
+    s += 0.5 * band(len(t), 200, 6000) * np.exp(-t / 0.03)
+    return reverb(norm(s), 1.0, 2500, 0.3)
+
+
+def riser(dur=1.4):
+    """Filtered noise that opens up and peaks at its end, so it lands on the cue."""
+    t = t_axis(dur)
+    p = t / t[-1]
+    n = noise(len(t))
+    s = lp(n, 900) * (1 - p) + hp(n, 2500) * p
+    return norm(s * p ** 2.5)
+
+
+def glitch(seed=1):
+    """Digital stutter: short bit-crushed bursts."""
+    r = np.random.default_rng(seed)
+    out = []
+    for _ in range(9):
+        n = int(r.uniform(0.008, 0.028) * SR)
+        t = np.arange(n) / SR
+        if r.random() < 0.5:
+            b = np.sign(np.sin(2 * np.pi * r.uniform(200, 3000) * t))
+        else:
+            b = np.round(hp(noise(n), 1500) * 3) / 3
+        out.append(b * r.uniform(0.4, 1) * np.exp(-t / 0.02))
+        out.append(np.zeros(int(r.uniform(0, 0.012) * SR)))
+    return norm(np.concatenate(out))
+
+
+def shimmer():
+    """A soft high sparkle."""
+    t = t_axis(0.9)
+    r = np.random.default_rng(3)
+    s = sum(np.sin(2 * np.pi * r.uniform(3000, 9000) * t + r.uniform(0, 6.28)) * r.uniform(0.3, 1) for _ in range(12))
+    env = np.minimum(1, t / 0.06) * np.exp(-t / 0.3) * (0.75 + 0.25 * np.sin(2 * np.pi * 18 * t))
+    return norm(s * env + 0.15 * hp(noise(len(t)), 6000) * env)
+
+
+# A list of (samples, level) is a family: mix.py rotates through the variants (no
+# two the same in a row) and varies pitch and level a little on every event, so
+# repeated cues never sound like one beep on loop. "pop" used to be a single
+# 520-780 Hz sine bloop that the user heard as a cheap "tuut" on every reveal.
+# Never use one tonal beep for repeated cues.
 BANK = {
     "click": (click(), 0.30), "toggle": (toggle(), 0.30), "check": (check(), 0.26), "key": (key(), 0.15),
-    "whoosh": (whoosh(), 0.11), "pop": (pop(), 0.22), "grab": (tone(900, 0.010), 0.18), "drop": (tone(700, 0.014), 0.16),
+    "whoosh": (whoosh(), 0.11), "grab": (tone(900, 0.010), 0.18), "drop": (tone(700, 0.014), 0.16),
     "detent": (tone(5200, 0.0025, 0.1), 0.07), "move": (knock(420, 0.022), 0.34),
     "capture": (layered(knock(360, 0.03, 0.7), knock(300, 0.026), 0.022, 0.7), 0.36),
     "boing": (boing(), 0.26), "whistle_up": (slide_whistle(True), 0.14), "whistle_down": (slide_whistle(False), 0.14),
     "scribble": (scribble(), 0.16), "chime": (chime(), 0.14),
+    # single sounds
+    "tap": (tap(), 0.30), "snap": (snap(), 0.30), "paper": (paper(), 0.26), "swish": (swish(), 0.16),
+    "tink": (tink(), 0.16), "type": (typekey(), 0.26), "thud": (thud(), 0.45), "impact": (impact(), 0.60),
+    "riser": (riser(), 0.16), "shimmer": (shimmer(), 0.10), "bloop": (pop(), 0.22),
+    # families
+    "pop": [(tap(820), 0.30), (snap(), 0.28), (paper(), 0.26), (tink(), 0.15), (tap(1250, 0.01, 0.9), 0.28),
+            (swish(0.14), 0.15), (typekey(), 0.24), (tap(560, 0.022, 0.5), 0.32)],
+    "word": [(typekey(), 0.24), (tap(1000, 0.012, 0.8), 0.26), (paper(), 0.24), (snap(), 0.24),
+             (tap(700, 0.018, 0.6), 0.28), (swish(0.12), 0.14)],
+    "slam": [(slam(58), 0.55), (slam(66), 0.5), (slam(50), 0.55)],
+    "glitch": [(glitch(1), 0.22), (glitch(2), 0.22), (glitch(5), 0.22)],
 }

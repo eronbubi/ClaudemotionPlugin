@@ -1,8 +1,24 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "claudemotion",
-  "version": "1.4.0",
-  "description": "Motion-graphics videos as code: one morphing shape, closed-form springs, beat-synced UI sounds, rendered to MP4 with motion blur. Short square loops or long 16:9 videos, in four styles: standard, drawn, glass, funny. Edit mode cuts your own footage and finishes it with titles, lower thirds, captions and transitions.",
-  "author": { "name": "girgi" },
-  "keywords": ["video", "motion", "animation", "playwright", "ffmpeg", "launch", "promo", "video-editing", "captions"]
+  "version": "1.9.0",
+  "description": "Motion-graphics videos as code: one morphing shape, closed-form springs, beat-synced UI sounds, rendered to MP4 with motion blur. Short square loops or long 16:9 videos, in four styles: standard, drawn, glass, funny. Edit mode cuts your own footage and finishes it with titles, lower thirds, captions and transitions. 3D mode makes photoreal product films with Blender (Cycles) and fast 3D motion with three.js; remake mode rebuilds a reference video shot by shot with your own product.",
+  "author": {
+    "name": "girgi"
+  },
+  "keywords": [
+    "video",
+    "motion",
+    "animation",
+    "playwright",
+    "ffmpeg",
+    "launch",
+    "promo",
+    "video-editing",
+    "captions",
+    "3d",
+    "blender",
+    "threejs",
+    "product-film"
+  ]
 }

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-style="studio" data-mode="long" data-beat="0.5">
+<head>
+<meta charset="utf-8">
+<title>Claudemotion 3D (three.js) demo</title>
+<script src="engine/engine.js"></script>
+<script src="engine/3d/three.bundle.js"></script>
+<script src="engine/3d/cm3d.js"></script>
+<!-- packed assets (scripts/pack3d.py), e.g. <script src="assets3d/font.js"></script> -->
+</head>
+<body>
+<script>
+'use strict';
+/* Demo of the three.js API: what real-time 3D in the page is good at - a logo in chrome,
+   glass, light and moves locked to every beat. Products (phones, chips, devices) are made
+   in Blender instead (references/workflow-3d.md). Do not reuse this story.
+   24 units; one unit is a beat (data-beat 0.5 s here, or ?beat=<song beat>). */
+CM.timeline(24);
+const { c01, tb } = CM;
+const E = CM3D.ease;
+const u = t => t / CM.B;                     // seconds -> beats
+
+const S3 = CM3D.stage({ look: 'dark', fov: 30, env: 'strips', floor: 'mirror', mirror: 0.3, bloom: 0.22, bloomThreshold: 0.92, bloomRadius: 0.4, vignette: 0.4, grain: 0.03 });
+const L = CM3D.lights(S3, 'studio');
+
+/* the mark: inline SVG extruded in chrome (a placeholder; pack the user's logo with pack3d.py) */
+const arc = (R, r, gap) => {
+  const a0 = gap / 2, a1 = 2 * Math.PI - gap / 2, P = (rad, a) => `${(rad * Math.cos(a)).toFixed(2)} ${(-rad * Math.sin(a)).toFixed(2)}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 120 120"><path fill="#fff" d="M ${P(R, a0)} A ${R} ${R} 0 1 0 ${P(R, a1)} L ${P(r, a1)} A ${r} ${r} 0 1 1 ${P(r, a0)} Z"/></svg>`;
+};
+const mark = CM3D.logo3d(arc(50, 30, 1.1), { size: 0.9, depth: 0.2, bevel: 0.022, mat: CM3D.mat.aluminium('#E9EBEF', { roughness: 0.2 }) });
+const markG = new THREE.Group(); markG.add(mark); S3.root.add(markG);
+/* a glass ring behind it, and three satellites */
+const ring = CM3D.mesh(new THREE.TorusGeometry(0.78, 0.045, 48, 220), CM3D.mat.glass('#DDE6FF', { roughness: 0.03, thickness: 0.5 }));
+S3.root.add(ring);
+const sats = [0, 1, 2].map(i => {
+  const m = CM3D.mesh(new THREE.SphereGeometry(i === 1 ? 0.045 : 0.07, 64, 48), i === 1 ? CM3D.mat.glow('#9CC3FF', 1.6) : CM3D.mat.chrome());
+  S3.root.add(m); return m;
+});
+
+/* camera: one continuous move per section, flow easing through the keys */
+const cam = CM3D.camera(S3, [
+  [0, { pos: [1.5, 0.55, 2.3], look: [0.1, 0.88, 0], fov: 26 }],           // close, low, from the side
+  [tb(5.5), { pos: [-0.95, 0.95, 4.9], look: [-1.0, 0.9, 0], fov: 30 }, { hold: true }],  // the mark on the right third
+  [tb(11), { pos: [-0.9, 0.95, 4.6], look: [-0.95, 0.9, 0] }, { ease: 'linear' }],         // slow push while the title holds
+  [tb(12.5), { pos: [0.95, 1.05, 4.9], look: [1.0, 0.9, 0] }, { ease: 'inOut' }],          // swing to the left third
+  [tb(17.5), { pos: [0.9, 1.05, 4.6], look: [0.95, 0.9, 0] }, { ease: 'linear' }],
+  [tb(19), { pos: [0, 0.95, 5.6], look: [0, 0.82, 0] }, { ease: 'inOut' }],                // centered for the end card
+  [tb(24), { pos: [0, 0.97, 5.1], look: [0, 0.82, 0] }, { ease: 'out' }],
+]);
+const spin = CM3D.path([[0, -1.1], [tb(6), -0.35], [tb(12), 0.5], [tb(18), 0, { ease: 'inOut' }]]);
+const rimUp = CM3D.path([[0, 0], [tb(3), 1, { ease: 'out' }]]);
+
+const tA = CM3D.text('Your mark.', { x: 0.08, y: 0.5, size: 130, weight: 700, align: 'left', gradient: ['#FFFFFF', '#9AA0AA'] });
+const tB = CM3D.text('In three dimensions.', { x: 0.92, y: 0.5, size: 64, weight: 600, align: 'right', words: true });
+const tC = CM3D.text('Placeholder', { x: 0.5, y: 0.84, size: 72, weight: 700, gradient: ['#FFFFFF', '#A3A8B3'] });
+
+function seek(t) {
+  t = CM.wrap(t);
+  cam.at(t, 0.01);
+  const b = u(t);
+  const kick = Math.exp(-((b % 1) * CM.B) * 7) * (b > 6 && b < 18 ? 1 : 0);   // a pulse on every beat in the middle section
+  markG.position.y = 0.92 + CM3D.float(t, 0.02);
+  markG.rotation.y = spin.at(t);
+  markG.scale.setScalar(1 + 0.025 * kick);
+  ring.position.set(0, 0.92, -0.35);
+  ring.rotation.set(Math.PI / 2 * 0.15 + 0.1 * Math.sin(t * 0.5), t * 0.25, 0);
+  sats.forEach((m, i) => {
+    const a = t * 0.9 + i * 2.094;
+    m.position.set(Math.cos(a) * 1.05, 0.92 + 0.22 * Math.sin(a * 1.3 + i), Math.sin(a) * 0.5);
+  });
+  const r = rimUp.at(t);
+  for (const k of ['key', 'fill', 'rimL', 'rimR']) L[k].intensity = L[k].base * r * (1 + 0.5 * kick);
+  S3.scene.environmentIntensity = 0.2 + 0.8 * r;
+  S3.scene.environmentRotation.y = -1.2 + t * 0.18;              // reflections slide over the chrome
+  if (S3.bloom) S3.bloom.strength = 0.22 + 0.12 * kick;
+
+  CM3D.show(tA, t, tb(6), tb(11.2));
+  CM3D.show(tB, t, tb(13), tb(17.6));
+  CM3D.show(tC, t, tb(19.5), CM.T + 1, { out: 0.01 });
+  S3.render(t);
+}
+
+function soundEvents() {
+  const ev = [];
+  const add = (beat, type, gain = 1) => ev.push({ t: tb(beat), beat, type, gain });
+  add(0, 'riser', 0.5); add(3, 'shimmer', 0.6); add(6, 'impact', 0.6); add(6.5, 'slam', 0.6);
+  for (let k = 7; k < 18; k += 2) add(k, k % 4 === 1 ? 'tap' : 'snap', 0.5);
+  add(12, 'swish', 0.7); add(13, 'word', 0.6); add(19, 'thud', 0.8); add(19.5, 'slam', 0.6);
+  return ev.sort((a, b) => a.t - b.t);
+}
+
+window.T = CM.T; window.B = CM.B; window.LOOP = CM.loop; window.seek = seek; window.soundEvents = soundEvents;
+window.ready = Promise.all([CM.ready(), CM3D.loaded()]).then(([ok]) => { seek(0); return ok; });
+seek(Number(CM.Q.get('t') || 0));
+</script>
+</body>
+</html>

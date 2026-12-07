@@ -1,6 +1,6 @@
 ---
 name: claudemotion
-description: Make motion-graphics videos as code - Dribbble-level UI motion, product launches, promos, explainers - rendered to MP4 with music and synced UI sounds. One morphing shape, closed-form springs, a pure seek(t) page rendered by Playwright with motion blur. Short beat-synced loops (1440x1440), long-format 16:9 videos (1920x1080, 60 fps) that do not have to follow the beat, or edit mode - the user's own footage cut and finished with titles, lower thirds, captions and transitions. Four looks - standard, drawn (colored pencil), glass, funny. Use whenever the user asks for a motion video, UI animation, launch or promo video, "mach ein Video", "Claudemotion", wants a video in one of these styles, or wants their clips cut and edited with motion graphics ("schneide mein Video", "edit this footage"), or sends a chess game (PGN) to turn into a video.
+description: Make motion-graphics videos as code - Dribbble-level UI motion, product launches, promos, explainers - rendered to MP4 with music and synced UI sounds. One morphing shape, closed-form springs, a pure seek(t) page rendered by Playwright with motion blur. Short beat-synced loops (1440x1440), long-format 16:9 videos (1920x1080, 60 fps) that do not have to follow the beat, edit mode - the user's own footage cut and finished with titles, lower thirds, captions and transitions - 3D mode - photoreal product films rendered with Blender Cycles (Apple-style hero shots, macro details, chips, devices) and fast 3D motion with three.js - and remake mode - a reference video rebuilt shot by shot with the user's product. Four looks - standard, drawn (colored pencil), glass, funny. Use whenever the user asks for a motion video, UI animation, launch or promo video, "mach ein Video", "Claudemotion", wants a video in one of these styles, or wants their clips cut and edited with motion graphics ("schneide mein Video", "edit this footage"), wants a 3D video or a product film like Apple's ("3D", "Produktvideo", "wie Apple"), wants a reference video remade with their product ("mach das nach", "remake"), or sends a chess game (PGN) or a NeonPlot package (.neonplot.json, "neonplot-claude") to turn into a video.
 ---
 
 # Claudemotion
@@ -11,6 +11,9 @@ Videos are web pages whose every pixel is a pure function of time, rendered fram
 - `templates/engine/styles/{standard,drawn,glass,funny}.js` - the four looks
 - `templates/engine/edit.js` - edit mode: edit decision list, footage player with transitions, punch-ins, speed ramps, word-by-word captions
 - `templates/engine/chess.js` + `templates/chess.html` - chess games: animated board, move trails and quality badges, win chances, commentary feed; data from `scripts/chess_game.py`
+- `templates/neonplot.html` + `templates/engine/npchart.js` + `scripts/neonplot.py` - NeonPlot Studio packages (.neonplot.json): charts as pure code from the data in six looks (motion, neon, glass, clean, retro, news), camera moves, event effects, pinned callouts, captions, counters, Qwen3-TTS voiceover
+- 3D: `scripts/blender3d.py` + `scripts/blender/cmb.py` (photoreal shots in Blender: studio, materials, phone, chip, tiles, glass shapes, logos, 3D text, the user's models, camera moves; renders become footage) and `templates/3d-film.html` (cuts the shots, titles on top); `templates/3d.html` + `templates/engine/3d/` (three.js bundle and `cm3d.js`: real-time 3D in the page) with `scripts/pack3d.py` (models, fonts, logos, images for the page)
+- Remake: `scripts/remake.py` (cuts, keyframes, strips, colors and camera motion of a reference video; side-by-side comparison)
 - `templates/demo.html` - a working page that shows the engine API (read it for the technique, never copy its story: button click, toggle, chart, toast is just a test sequence); `templates/edit.html` does the same for edit mode
 - `scripts/check_env.py`, `analyze.py`, `render.py`, `sounds.py`, `mix.py`, `mux.py`, `history.py`; edit mode adds `footage.py` (clips to frames + sound), `transcribe.py` (word times, optional) and `edit_audio.py` (sound that follows the cut, voice-over, ducked music)
 - `references/` - read the ones the job needs:
@@ -19,6 +22,9 @@ Videos are web pages whose every pixel is a pure function of time, rendered fram
   - `workflow-long.md` - long format 16:9, scenes in seconds, beat sync optional
   - `workflow-edit.md` - edit mode: the user's footage, cut and finished as code
   - `workflow-chess.md` - a chess game (PGN) as a video: Stockfish check, the questions to ask, analysis, commentary
+  - `workflow-3d.md` - 3D: Blender product films and three.js motion, the shot grammar of product films, render time
+  - `workflow-remake.md` - a reference video remade shot by shot: what is copied and what never is, analysis, shot list, comparison
+  - `workflow-neonplot.md` - a NeonPlot package (.neonplot.json) as a video: load, Qwen TTS voiceover, effects per event, music, mix
   - `publish-youtube.md` - publishing the finished video on YouTube through the built-in browser
   - `styles.md` - what each style looks and moves like, its rules and its bans
   - `audio.md` - beat grid, sound placement, mixing, the known traps
@@ -29,7 +35,7 @@ Videos are web pages whose every pixel is a pure function of time, rendered fram
 
 1. **Setup check.** Run `python <skill>/scripts/check_env.py`. If something is missing, show the user the exact fix commands and ask before installing anything.
 2. **Ask first, build later.** Never write code before the user has answered. Use AskUserQuestion (max 4 questions per call, ask again if more is open). Always settle:
-   - format: short loop (1440x1440, beat-synced), long format (1920x1080 16:9, 60 fps), edit mode (the user's clips; follow `workflow-edit.md`) or a chess game (a PGN; follow `workflow-chess.md`, which has its own questions)
+   - format: short loop (1440x1440, beat-synced), long format (1920x1080 16:9, 60 fps), 3D (product film or 3D motion; follow `workflow-3d.md`), a remake of a reference video (follow `workflow-remake.md`), edit mode (the user's clips; follow `workflow-edit.md`) a chess game (a PGN; follow `workflow-chess.md`, which has its own questions) or a NeonPlot package (.neonplot.json; follow `workflow-neonplot.md`, whose brief already answers most questions)
    - style: standard / drawn / glass / funny
    - content: the UI states or scenes, product name, the facts to show, the end text or CTA
    - colors (per style defaults otherwise), the song (the user's file, or a royalty-free track; downloading needs the user's OK), length

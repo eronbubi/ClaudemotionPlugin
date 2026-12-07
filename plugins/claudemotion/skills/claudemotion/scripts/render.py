@@ -18,6 +18,7 @@ Examples
   python render.py full  --page long.html --out out --mode long --fps 60
 """
 import argparse
+import base64
 import io
 import json
 import math
@@ -45,6 +46,9 @@ def args_():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--step", type=float, default=1.0, help="sheet: units between frames")
     ap.add_argument("--crf", type=int, default=12)
+    ap.add_argument("--fast", action="store_true", help="JPEG frames and a fast x264 preset: several times quicker, far less memory; for charts and flat UI")
+    ap.add_argument("--gl", choices=["auto", "gpu", "cpu"], default="auto",
+                    help="WebGL: auto = GPU for pages that load three.bundle.js (3D), cpu = SwiftShader")
     return ap.parse_args()
 
 
@@ -57,21 +61,48 @@ def size():
     return w, h
 
 
+def gl_args():
+    """Chromium flags for WebGL. 3D pages (three.bundle.js) render on the GPU through ANGLE;
+    2D pages keep the plain software path they were tuned on."""
+    mode = getattr(A, "gl", "auto")
+    if mode == "auto":
+        try:
+            mode = "gpu" if "three.bundle.js" in Path(A.page).read_text(encoding="utf-8", errors="ignore") else "off"
+        except OSError:
+            mode = "off"
+    if mode == "gpu":
+        import sys
+        angle = {"win32": "d3d11", "darwin": "metal"}.get(sys.platform, "vulkan")
+        return ["--enable-gpu", "--ignore-gpu-blocklist", f"--use-angle={angle}", "--enable-unsafe-swiftshader"]
+    if mode == "cpu":
+        return ["--enable-unsafe-swiftshader"]
+    return []
+
+
 def open_page(p):
     w, h = size()
-    browser = p.chromium.launch(args=["--force-color-profile=srgb", "--disable-lcd-text", "--font-render-hinting=none"])
+    browser = p.chromium.launch(args=["--force-color-profile=srgb", "--disable-lcd-text", "--font-render-hinting=none"] + gl_args())
     page = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
     q = f"mode={A.fmt}&w={w}&h={h}" + (("&" + A.query) if A.query else "")
     page.goto(Path(A.page).resolve().as_uri() + "?" + q, wait_until="networkidle")
     if not page.evaluate("window.ready"):
         raise SystemExit("Fonts did not load (check the network and the font family name)")
+    if getattr(A, "fast", False):
+        CDP[id(page)] = page.context.new_cdp_session(page)
     return browser, page
+
+
+CDP = {}
 
 
 def shot(page, t):
     page.evaluate(f"seek({t:.6f})")
     # edit pages: wait until the footage frames set by seek() are decoded
     page.evaluate("window.CM && CM.settle ? CM.settle() : 0")
+    if getattr(A, "fast", False) and id(page) in CDP:
+        # CDP capture with optimizeForSpeed: skips Playwright's screenshot bookkeeping
+        data = CDP[id(page)].send("Page.captureScreenshot", {"format": "jpeg", "quality": 94, "optimizeForSpeed": True})["data"]
+        return base64.b64decode(data)
     return page.screenshot(type="png")
 
 
@@ -153,11 +184,11 @@ def worker(a, idx, k0, k1, scale, T, loop):
     A = a  # Windows spawns fresh interpreters: hand the parsed args over explicitly
     out = Path(A.out, "chunks", f"c{idx}.mp4")
     offs = [(j - (A.sub - 1) / 2) / A.sub * 0.5 for j in range(A.sub)]  # 180-degree shutter
-    vf = (f"tmix=frames={A.sub},select='eq(mod(n\\,{A.sub})\\,{A.sub - 1})',setpts=N/({A.fps}*TB),"
-          "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p")
+    blur = (f"tmix=frames={A.sub},select='eq(mod(n\\,{A.sub})\\,{A.sub - 1})',setpts=N/({A.fps}*TB),") if A.sub > 1 else ""
+    vf = blur + "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"
     ff = subprocess.Popen([
-        "ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-framerate", str(A.fps * A.sub), "-c:v", "png", "-i", "-",
-        "-vf", vf, "-r", str(A.fps), "-c:v", "libx264", "-preset", "slow", "-crf", str(A.crf),
+        "ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-framerate", str(A.fps * A.sub), "-c:v", "mjpeg" if A.fast else "png", "-i", "-",
+        "-vf", vf, "-r", str(A.fps), "-c:v", "libx264", "-preset", "veryfast" if A.fast else "slow", "-crf", str(max(A.crf, 18) if A.fast else A.crf),
         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", str(out),
     ], stdin=subprocess.PIPE)
     with sync_playwright() as p:

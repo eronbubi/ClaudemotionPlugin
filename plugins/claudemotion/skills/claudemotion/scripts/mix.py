@@ -116,8 +116,28 @@ def main():
     env = envelope(song.mean(axis=1), a.snap if a.snap != "none" else "onset") if a.song else None
     ui = np.zeros(n)
     snapped = []
+    skipped = {}
+    vrng = np.random.default_rng(11)
+    fam_order, fam_count = {}, {}
     for ev in cues["events"]:
-        snd, lvl = BANK[ev["type"]]
+        if ev["type"] not in BANK:
+            # removed sounds (e.g. the tonal "grab" beep) are skipped, so old pages still mix
+            skipped[ev["type"]] = skipped.get(ev["type"], 0) + 1
+            continue
+        entry = BANK[ev["type"]]
+        if isinstance(entry, list):
+            # a family: rotate through a shuffled order, never the same variant twice in a row
+            order = fam_order.setdefault(ev["type"], list(vrng.permutation(len(entry))))
+            c = fam_count.get(ev["type"], 0)
+            fam_count[ev["type"]] = c + 1
+            snd, lvl = entry[order[c % len(entry)]]
+        else:
+            snd, lvl = entry
+        # small pitch and level changes per event, so repeated cues stay alive
+        r = 1 + vrng.uniform(-0.045, 0.045)
+        if abs(r - 1) > 1e-3:
+            snd = np.interp(np.arange(0, len(snd) - 1, r), np.arange(len(snd)), snd)
+        lvl = lvl * vrng.uniform(0.88, 1.08)
         target = ev["t"]
         if env is not None and a.snap != "none" and B and abs(ev["beat"] - round(ev["beat"])) < 0.01:
             c = int(round(target * SR))
@@ -148,6 +168,8 @@ def main():
     if snapped:
         s = np.array(snapped)
         print(f"on-beat cues snapped: {len(s)}, offset ms min {s.min():+.2f} max {s.max():+.2f}")
+    if skipped:
+        print("skipped removed sound types: " + ", ".join(f"{k} x{v}" for k, v in skipped.items()))
     print(f"cues={len(cues['events'])} peak before limit={peak:.3f} length={n / SR:.3f} s -> {a.out}")
 
 
