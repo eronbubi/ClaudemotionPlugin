@@ -60,8 +60,17 @@ A technical drawing that measures itself. Drafting blue, a two-step grid that mo
 Do: architecture, hardware, pipelines, exploded views, parts drawn with stroke-dashoffset, callouts with leader lines. Sounds: `scribble`, `tap`, `detent`, `snap`.
 Avoid: soft shadows, round pills (corners stay at 14 or less), more than one accent.
 
+## ascii
+Two colors like a terminal and 70 characters, nothing else: ``$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\|()1{}[]?-_+~<>i!lI;:,"^`'.`` and the space. Light, shadow and depth come only from the choice of character: no tints, no gradients, no glow. Made for Convergent; the default green is its logo color. JetBrains Mono.
+- Palettes: `amber`, `ice`, `white`, `paper` (dark green on white); default green on black. `?cell=` sets the width of a character (default 10 px at 1080, 14 at 1440).
+- In normal pages (shape, states) the style prints the window frame, its shadow and a drifting background; elements with a color but no text become blocks of characters (`data-ch="%"` picks one, `data-ch=""` leaves it alone). Accent shapes are reverse video.
+- The real thing is a full-frame screen: `S = CM.ascii.screen(CM.els.fx, { cell: 10 })`, then per frame `S.clear()`, draw light, `S.cells()`, `S.paint()`. Light comes from paths (`S.g` + `S.ink()`), `S.text`, `S.field(fn)`, `S.dot`, `S.solid` (torus, sphere, tube, any `surface(u, v)`, with `shade` for patterns and moving light) and `S.terrain`. `S.decode(k, t)` lets characters spin in or out, `S.haze` fills empty cells, `S.paint(true)` flips to reverse video. Example: `templates/ascii.html`.
+- The Convergent logo is in `CM.ascii.convergent`: `rows` is the user's simple drawing (99 x 51 characters), `solid(q, depth)` the same shape in 3D, `path(i, u)` the middle line of a ring, `weight` the density of each part.
+Do: start simple and get more complex, change the cell size between scenes (14 for close-ups and tunnels, 8 for landscapes and detail), words as big letters (at least 8 cells wide), reverse video for two steps on the biggest hits. Sounds: `key`, `type`, `tap`, `glitch`, `impact`.
+Avoid: normal text set in a font next to the art (the user wants only the 70 characters in Convergent videos), a third color, cells under 8 px at 1080 (nobody can read the characters any more), motion that does not run on `CM.time(t)`. Moving characters compress badly: expect 100 MB a minute at high quality, and make a smaller copy for the phone.
+
 ## Clips in a style
-Every style has a default look for footage (`clip: { look, css }` in the style file): dither in pixel, duotone in terminal and neon, edges in blueprint, print in paper and drawn, the plain clip in standard, glass and funny. Switch it off for a whole video with `data-look="none"` on `<html>`, or per clip with `look`. See `clips.md`.
+Every style has a default look for footage (`clip: { look, css }` in the style file): dither in pixel, duotone in terminal and neon, edges in blueprint, ascii in ascii, print in paper and drawn, the plain clip in standard, glass and funny. Switch it off for a whole video with `data-look="none"` on `<html>`, or per clip with `look`. See `clips.md`.
 
 ## Adding a style
 Copy `standard.js`, rename, and adjust `vars`, `palettes`, `font`, `morph`, `spring`, `pop`, `swap`, `timeStep`, `mount`, `frame`, `surface`, `after`. Optional hooks: `prepare(els)` runs once when the fonts are loaded, `snapView(x, y)` rounds the camera position. Load it in the page with another `<script>` tag. `render.py sheet` and `loopcheck` on `demo.html?style=<name>` show at once whether it holds.

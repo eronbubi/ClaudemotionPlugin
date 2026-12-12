@@ -11,7 +11,7 @@
  *   mode=short|long   short: 1440x1440 loop; long: 1920x1080, no loop
  *   w, h              frame size override
  *   beat              seconds per unit
- *   style             standard | drawn | glass | funny | pixel | paper | terminal | neon | blueprint
+ *   style             standard | drawn | glass | funny | pixel | paper | terminal | neon | blueprint | ascii
  *   palette           a named palette of the style (see references/styles.md)
  *   loop=0|1          override the loop default of the mode
  *   t                 initial time for manual preview

@@ -225,7 +225,7 @@
       cell: 16,
       size(w, h) { const c = Math.max(8, this.cell * Math.min(CM.W, CM.H) / 1080); return [w / (c * 0.6), h / c, w, h]; },
       paint(g, im, W, H, L) {
-        const d = im.data, v = vars(), chars = " .,:;-=+*oahkX#%@", cw = W / im.width, ch = H / im.height, [lo, hi] = levels(L);
+        const d = im.data, v = vars(), chars = CM.styleName === 'ascii' ? CM.ascii.order() : " .,:;-=+*oahkX#%@", cw = W / im.width, ch = H / im.height, [lo, hi] = levels(L);
         const tone = this.tone || (this.tone = ramp(hex('line', 'accent', 'ink', 'ink')).map(c => CM.css(c)));
         g.fillStyle = v.bg; g.fillRect(0, 0, W, H);
         g.font = `700 ${(ch * 1.06).toFixed(2)}px "JetBrains Mono", "${CM.style.font.family}", monospace`; g.textBaseline = 'middle'; g.textAlign = 'center';

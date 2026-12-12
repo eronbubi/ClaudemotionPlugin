@@ -37,7 +37,7 @@ Load `footage/footage.js` and `engine/edit.js`; `templates/clips.html` shows eve
 - Inside a state: `const c = CM.clip(ST.card, 'city', { x, y, w, h, r, in: 2, speed: 0.5, zoom: [1, 1.15], focus: [0.5, 0.4], dur: 4 })`
 - In `seek(t)`: `c.at(t, t0)`, where t0 is the moment the clip starts. `loop: true` repeats it.
 - A sequence of clips with transitions: `CM.edl` and `CM.Cutter` (`workflow-edit.md`), `new CM.Cutter(cut, { look: true })` for the look of the style.
-- Looks: `dither` (pixel), `duotone` (terminal, neon), `edges` (blueprint), `print` (paper, drawn), `none` (standard, glass, funny), plus `ascii` and `halftone` in any style. In the pixel style the original colors still sit on the pixel grid, and the terminal keeps its scanlines.
+- Looks: `dither` (pixel), `duotone` (terminal, neon), `edges` (blueprint), `ascii` (ascii), `print` (paper, drawn), `none` (standard, glass, funny), plus `ascii` and `halftone` in any style. In the pixel style the original colors still sit on the pixel grid, and the terminal keeps its scanlines.
 
 Composition: text over footage needs a panel or a calm area. Cut on the beat, 1.5 to 4 s per clip, every clip with a small zoom or its own camera move. Mix: one or two clips in a row, then graphics. Clips in graphics are silent; use the Cutter and `edit_audio.py` when their sound matters.
 

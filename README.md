@@ -47,7 +47,8 @@ Same page, same timeline - completely different looks. Switch with one parameter
     <td align="center"><img src="docs/assets/style-neon.gif" alt="neon style" width="100%"><br><b>neon</b><br><sub>glowing tubes that flicker on</sub></td>
   </tr>
   <tr>
-    <td align="center" colspan="2"><img src="docs/assets/style-blueprint.gif" alt="blueprint style" width="50%"><br><b>blueprint</b><br><sub>a technical drawing that measures itself while it morphs</sub></td>
+    <td align="center"><img src="docs/assets/style-blueprint.gif" alt="blueprint style" width="100%"><br><b>blueprint</b><br><sub>a technical drawing that measures itself while it morphs</sub></td>
+    <td align="center"><img src="docs/assets/style-ascii.gif" alt="ascii style" width="100%"><br><b>ascii</b><br><sub>two colors, 70 characters · pictures and 3D printed as text</sub></td>
   </tr>
 </table>
 
@@ -171,8 +172,9 @@ A small history (`~/.claudemotion/history.json`) remembers the last videos, so t
 | **terminal** | phosphor glow, scanlines, square windows | no overshoot, printed row by row | JetBrains Mono | key · type · glitch |
 | **neon** | light tubes over a dark grid | tubes stutter on with every state | Outfit | glitch · impact · shimmer |
 | **blueprint** | drafting grid, thin lines, hatching, live dimensions | precise, plotted from left to right | IBM Plex Mono | scribble · detent · tap |
+| **ascii** | ASCII art in two terminal colors, 70 characters | 30 steps a second, characters spin into place | JetBrains Mono | key · type · glitch |
 
-pixel, paper, terminal, neon and blueprint come with several palettes (`?palette=gameboy`, `?palette=amber` …).
+pixel, paper, terminal, neon, blueprint and ascii come with several palettes (`?palette=gameboy`, `?palette=amber` …).
 
 Pages use CSS variables (`--ink`, `--accent`, `--surface` …), so one page renders in every style. Adding your own style is one file.
 
@@ -196,7 +198,7 @@ Pages use CSS variables (`--ink`, `--accent`, `--surface` …), so one page rend
 | `/claudemotion:edit <clips> <idea>` | Cuts your own footage and finishes it with motion graphics, captions and sound. |
 | `/claudemotion:chess <PGN>` | Turns a chess game into a video: Stockfish ratings, badges, trails, win chances, commentary. |
 | `/claudemotion:publish [video]` | Publishes a finished video on YouTube through YouTube Studio in the built-in browser - after asking visibility, title and description. |
-| `/claudemotion:styles [name]` | Shows the nine styles or sets the project's default. |
+| `/claudemotion:styles [name]` | Shows the ten styles or sets the project's default. |
 
 Folders with a `claudemotion.json` load the video-session rules automatically at session start.
 
@@ -232,7 +234,8 @@ plugins/claudemotion/
     │   ├── engine/chess.js   chess board, move trails, quality badges, win chances
     │   ├── clips.html        researched clips inside motion graphics
     │   ├── engine/pixelkit.js  pixel font, sprites, dithering, pixel swarm
-    │   ├── engine/styles/    standard · drawn · glass · funny · pixel · paper · terminal · neon · blueprint
+    │   ├── engine/asciikit.js  ASCII art: words, pictures, 3D solids, landscapes
+    │   ├── engine/styles/    standard · drawn · glass · funny · pixel · paper · terminal · neon · blueprint · ascii
     │   ├── demo.html         a complete example page
     │   └── edit.html         an example edit page
     └── scripts/

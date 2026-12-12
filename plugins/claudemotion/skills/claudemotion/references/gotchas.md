@@ -28,6 +28,9 @@
 - **Full-frame SVG filters** are painted on the CPU unless the page gets the GPU: `--gl gpu`, automatic for the pixel style.
 - **A page helper named `T`, `B` or `LOOP`** used to shadow the timeline values and broke the render; `render.py` now reads them from `window`, but pick other names anyway.
 
+- **Canvas state leaks between frames.** `globalAlpha`, line width or a blend mode left over from another scene made a word almost invisible, but only in some render chunks. Reset the whole context at the start of every frame (`S.clear()` in the ASCII kit does it).
+- **ASCII in many shades is not ASCII.** The first version tinted the characters from dark green to white with a glow; the user asked for terminal colors only. Two colors, density does the rest.
+
 ## Researched clips
 - **A thumbnail is not the clip.** A CC0 clip called "Ocean surface waves 09" turned out to be filmed through a dark window; only the preview strip showed it. Always run `clips.py preview`.
 - **Canvas looks on `file://` pages** need `--allow-file-access-from-files`; `render.py` sets it when the page loads `footage/footage.js`.

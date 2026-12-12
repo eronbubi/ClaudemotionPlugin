@@ -32,6 +32,7 @@ The `claudemotion` skill also triggers on plain requests like "make a launch vid
 - **terminal** - old CRT: phosphor glow, scanlines, content printed row by row. Palettes: green, amber, ice, red.
 - **neon** - glowing tubes that flicker on. Palettes: pink and cyan, green, gold, ice.
 - **blueprint** - a technical drawing that measures the morphing shape. Palettes: blue, white, board, cad.
+- **ascii** - ASCII art in two terminal colors with a fixed set of 70 characters: pictures, words, 3D solids and landscapes, lit only by the choice of character. Palettes: green, amber, ice, white, paper.
 
 ## Researched clips
 

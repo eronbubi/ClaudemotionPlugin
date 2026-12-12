@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-style="ascii">
+<head>
+<meta charset="utf-8">
+<title>Claudemotion ASCII kit example</title>
+<script src="engine/engine.js"></script>
+<script src="engine/asciikit.js"></script>
+<script src="engine/styles/ascii.js"></script>
+</head>
+<body>
+<script>
+'use strict';
+/* The ASCII kit on a full-frame screen: a simple drawing turns into a lit solid, a landscape, a torus
+   and a word, all with the 70 characters of CM.ascii.RAMP in two colors. 16 units, loops in short mode.
+   A technique example like demo.html: take the calls, not the story. */
+CM.mount();
+CM.timeline(16);
+const AS = CM.ascii, LG = AS.convergent, W = CM.W, H = CM.H, M = Math.min(W, H), TAU = 2 * Math.PI, V = CM.style.vars;
+const S = AS.screen(CM.els.fx, { cell: Math.max(4, 2 * Math.round(M / 230)), color: V.ink, bg: V.bg });
+const logo = LG.solid(1, 5), ring = AS.torus(2, 0.9), io = CM.smooth;
+const hills = (x, z) => 0.5 + 0.22 * Math.sin(x * 0.9 + 1.3 * Math.sin(z * 0.5)) + 0.2 * Math.sin(z * 0.8 + Math.cos(x * 0.7)) * Math.min(1, Math.abs(x) / 3);
+
+/* every scene draws light; the last half beat of a scene spins its characters out */
+const SCENES = [
+  [0, u => {                                            // the drawing, line by line, then the same shape with depth
+    const e = io((u - 2.2) / 1), c0 = Math.round((S.cols - LG.cols) / 2), r0 = Math.round((S.rows - LG.rows.length) / 2);
+    if (e > 0) S.solid(logo, { scale: S.ch, ry: 0.9 * Math.sin((u - 2.2) * 0.9), persp: 0.6, light: [Math.cos(u), -0.6, 0.7], shade: (v, a, b, part) => v * LG.weight[part] });
+    S.cells();
+    if (e < 1) LG.rows.forEach((s, r) => { if (r < u * 30) [...s].forEach((ch, c) => { if (ch !== ' ' && AS.hash(c, r, 1) >= e) S.put(c0 + c, r0 + r, ch); }); });
+  }],
+  [5, u => { S.terrain(hills, { z: u * 1.4, y: 3.4, rise: 4.5, horizon: H * 0.42, far: 24 }); S.cells(); }],
+  [9, u => { S.solid(ring, { scale: M * 0.13, rx: 0.5 + 0.4 * Math.sin(u), rz: u * 0.6, persp: 0.6, amb: 0.04, shade: (v, a) => v * ((a * 12) % 1 < 0.5 ? 1 : 0.6) }); S.cells(); }],
+  [12.5, u => { S.text('ASCII', W / 2, H / 2, M * 0.3, { v: 0.75 + 0.25 * Math.sin(u * 3) }); S.cells(); }],
+];
+function seek(tIn) {
+  const t = CM.time(tIn), k = CM.wrap(t) / CM.B;
+  let i = 0; SCENES.forEach(([a], j) => { if (k >= a) i = j; });
+  const [a, draw] = SCENES[i], z = i + 1 < SCENES.length ? SCENES[i + 1][0] : 16;
+  S.clear(); draw(k - a);
+  if (i) S.decode((k - a) / 0.8, t);
+  S.decode((z - k) / 0.5, t);
+  const w = (TAU * t) / CM.T; S.haze(2 * w, w, 0.4);
+  S.paint(i > 0 && k - a < 0.12);                       // reverse video on the cut
+}
+function soundEvents() {
+  const ev = [], add = (u, type, gain = 1) => ev.push({ t: CM.wrap(CM.tb(u)), beat: u, type, gain });
+  for (let r = 0; r < 24; r++) add(0.05 + r * 0.07, r % 4 === 3 ? 'type' : 'key', 0.4);
+  add(2.2, 'glitch', 0.4); SCENES.slice(1).forEach(([u]) => { add(u, 'impact', 0.7); add(u - 0.3, 'glitch', 0.4); add(u + 0.6, 'tap', 0.4); });
+  return ev.sort((p, q) => p.t - q.t);
+}
+window.T = CM.T; window.B = CM.B; window.LOOP = CM.loop; window.seek = seek; window.soundEvents = soundEvents;
+window.ready = CM.ready().then(ok => { seek(0); return ok; });
+</script>
+</body>
+</html>
