@@ -22,6 +22,8 @@ import base64
 import io
 import json
 import math
+import os
+import re
 import subprocess
 from multiprocessing import Process
 from pathlib import Path
@@ -48,7 +50,7 @@ def args_():
     ap.add_argument("--crf", type=int, default=12)
     ap.add_argument("--fast", action="store_true", help="JPEG frames and a fast x264 preset: several times quicker, far less memory; for charts and flat UI")
     ap.add_argument("--gl", choices=["auto", "gpu", "cpu"], default="auto",
-                    help="WebGL: auto = GPU for pages that load three.bundle.js (3D), cpu = SwiftShader")
+                    help="auto = GPU for 3D pages (three.bundle.js) and the pixel style, cpu = SwiftShader")
     return ap.parse_args()
 
 
@@ -61,15 +63,23 @@ def size():
     return w, h
 
 
+def wants_gpu():
+    """3D pages need WebGL, and the pixel style's mosaic filter is about 25 times faster on the GPU."""
+    try:
+        html = Path(A.page).read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return False
+    if "three.bundle.js" in html:
+        return True
+    m = re.search(r"(?:^|&)style=([\w-]+)", A.query or "") or re.search(r"<html[^>]*data-style=[\"']([\w-]+)", html)
+    return bool(m and m.group(1) == "pixel")
+
+
 def gl_args():
-    """Chromium flags for WebGL. 3D pages (three.bundle.js) render on the GPU through ANGLE;
-    2D pages keep the plain software path they were tuned on."""
+    """Chromium flags for the GPU. Other 2D pages keep the plain software path they were tuned on."""
     mode = getattr(A, "gl", "auto")
     if mode == "auto":
-        try:
-            mode = "gpu" if "three.bundle.js" in Path(A.page).read_text(encoding="utf-8", errors="ignore") else "off"
-        except OSError:
-            mode = "off"
+        mode = "gpu" if wants_gpu() else "off"
     if mode == "gpu":
         import sys
         angle = {"win32": "d3d11", "darwin": "metal"}.get(sys.platform, "vulkan")
@@ -93,6 +103,12 @@ def open_page(p):
 
 
 CDP = {}
+
+
+def value(page, name):
+    """window.T, window.B or window.LOOP. Read from window first: a page helper declared as
+    `const T = ...` would shadow the timeline length."""
+    return page.evaluate(f"typeof window.{name} === 'undefined' ? {name} : window.{name}")
 
 
 def shot(page, t):
@@ -127,7 +143,7 @@ def render_sheet():
         f.unlink()
     with sync_playwright() as p:
         browser, page = open_page(p)
-        T, B = page.evaluate("T"), page.evaluate("B")
+        T, B = value(page, "T"), value(page, "B")
         units = T / B
         n = int(math.floor(units / A.step + 1e-6))
         for i in range(n):
@@ -141,7 +157,7 @@ def render_at(seconds):
     d = out_dir("at")
     with sync_playwright() as p:
         browser, page = open_page(p)
-        B = page.evaluate("B")
+        B = value(page, "B")
         for v in A.values:
             t = v if seconds else v * B
             (d / f"{'s' if seconds else 'u'}{v:g}.png").write_bytes(shot(page, t))
@@ -154,7 +170,7 @@ def export_events():
         browser, page = open_page(p)
         ev = page.evaluate("typeof soundEvents === 'function' ? soundEvents() : []")
         clips = page.evaluate("typeof editAudio === 'function' ? editAudio() : null")
-        T, loop = page.evaluate("T"), page.evaluate("LOOP")
+        T, loop = value(page, "T"), value(page, "LOOP")
         browser.close()
     d = out_dir()
     data = {"T": T, "loop": loop, "events": ev}
@@ -169,7 +185,7 @@ def loopcheck():
     from PIL import Image
     with sync_playwright() as p:
         browser, page = open_page(p)
-        T = page.evaluate("T")
+        T = value(page, "T")
         img = lambda t: np.asarray(Image.open(io.BytesIO(shot(page, t))).convert("RGB")).astype(int)
         a, b = img(0.0), img(T - 1e-9)
         print("frame 0 vs T: max diff", int(np.abs(a - b).max()))
@@ -188,16 +204,25 @@ def worker(a, idx, k0, k1, scale, T, loop):
     vf = blur + "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"
     ff = subprocess.Popen([
         "ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-framerate", str(A.fps * A.sub), "-c:v", "mjpeg" if A.fast else "png", "-i", "-",
-        "-vf", vf, "-r", str(A.fps), "-c:v", "libx264", "-preset", "veryfast" if A.fast else "slow", "-crf", str(max(A.crf, 18) if A.fast else A.crf),
+        "-vf", vf, "-r", str(A.fps),
+        # CM_NVENC=1: encode on an NVIDIA GPU, which leaves the CPU to the browser workers
+        *(["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "17", "-b:v", "0"] if os.environ.get("CM_NVENC") else
+          ["-c:v", "libx264", "-preset", "veryfast" if A.fast else "slow", "-crf", str(max(A.crf, 18) if A.fast else A.crf)]),
         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", str(out),
     ], stdin=subprocess.PIPE)
     with sync_playwright() as p:
         browser, page = open_page(p)
+        # a steady style (pixel) only changes on its time steps: capture every step once
+        steady = page.evaluate("!!(window.CM && CM.style && CM.style.steady && CM.style.timeStep)")
+        key, png = None, None
         for k in range(k0, k1):
             for off in offs:
                 t = ((k + off) / A.fps) * scale
                 t = t % T if loop else min(max(t, 0.0), T)
-                ff.stdin.write(shot(page, t))
+                now = page.evaluate(f"CM.time({t:.6f})") if steady else None
+                if png is None or not steady or now != key:
+                    key, png = now, shot(page, t)
+                ff.stdin.write(png)
             if (k - k0) % 60 == 0:
                 print(f"[w{idx}] frame {k}/{k1}", flush=True)
         browser.close()
@@ -209,7 +234,7 @@ def render_full():
     out_dir("chunks")
     with sync_playwright() as p:
         browser, page = open_page(p)
-        T, loop = page.evaluate("T"), page.evaluate("LOOP")
+        T, loop = value(page, "T"), value(page, "LOOP")
         browser.close()
     seconds = A.seconds or T
     scale = T / seconds if loop else 1.0

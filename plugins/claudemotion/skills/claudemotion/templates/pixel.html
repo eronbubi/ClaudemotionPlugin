@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-style="pixel">
+<head>
+<meta charset="utf-8">
+<title>Claudemotion pixel kit example</title>
+<script src="engine/engine.js"></script>
+<script src="engine/pixelkit.js"></script>
+<script src="engine/styles/pixel.js"></script>
+</head>
+<body>
+<script>
+'use strict';
+/* The pixel kit on a canvas: one swarm of pixels re-forms into pictures, words and numbers,
+   text is typed in the 5x7 font, scenes change with a dithered wipe. 16 units, loops in short
+   mode. A technique example like demo.html: take the calls, not the story. */
+CM.mount();
+CM.timeline(16);
+const V = CM.style.vars, PX = CM.pixel, tb = CM.tb;
+const cv = PX.canvas(CM.els.fx, CM.W, CM.H), { g, w, h } = cv;   // everything below counts in cells
+const cx = Math.round(w / 2), cy = Math.round(h / 2);
+const K = Math.max(1, Math.floor(Math.min(w, h) / 48));          // sprite pixels are K cells wide
+
+const mid = (pts, dy = 0) => PX.move(pts, cx - Math.round(pts.w / 2), cy - Math.round(pts.h / 2) + dy);
+const word = (s, k, c) => mid(PX.points(s, { k, q: Math.max(1, Math.round(k / 2)), bold: true, c }));
+const pic = name => mid(PX.cells(name, { k: 2 * K, q: Math.max(1, Math.round((2 * K) / 3)) }));
+/* bars grow through the delay d: the lowest rows arrive first */
+const bars = [3, 5, 4, 7, 6, 9].flatMap((v, i) => {
+  const out = [], bw = 3 * K, gap = K, left = cx - 3 * (bw + gap) + Math.round(gap / 2), base = cy + 5 * K;
+  for (let y = 0; y < v * K; y += 3) for (let x = 0; x < bw; x += 3) out.push({ x: left + i * (bw + gap) + x, y: base - y, s: 3, c: i === 5 ? V.accent : V.accent2, d: 0.06 * i + 0.25 * (y / (9 * K)) });
+  return out;
+});
+const swarm = PX.swarm({
+  w, h, dust: V.star,
+  keys: [
+    { t: tb(0.5), pts: pic('rocket'), dur: 0.55 },
+    { t: tb(4.5), pts: bars, dur: 0.5 },
+    { t: tb(8.5), pts: word('8-BIT', Math.max(1, Math.floor((w * 0.8) / 34)), V.star), dur: 0.55 },
+    { t: tb(12.5), pts: pic('heart'), dur: 0.55 },
+  ],
+});
+const LINES = [[1.2, 4.2, 'One swarm.'], [5.2, 8.2, 'Every chart.'], [9.2, 12.2, 'Every word.'], [13.2, 16.2, 'Made of pixels.']];
+const TK = Math.max(1, Math.round(h / 190));
+
+function seek(tIn) {
+  const t = CM.time(tIn);
+  CM.style.frame(t);
+  CM.style.grid(CM.els.bg, { x: CM.W / 2, y: CM.H / 2, s: 1, rot: 0 });
+  g.clearRect(0, 0, w, h);
+  swarm.draw(g, t);
+  for (const [a, z, s] of LINES) for (const tt of CM.loop ? [t, t + CM.T] : [t]) {
+    if (tt < tb(a) || tt >= tb(z)) continue;
+    PX.text(g, s, cx, cy + Math.round(h * 0.33), { k: TK, color: V.star, align: 'c', bold: true, n: (tt - tb(a)) * 26 });
+  }
+}
+function soundEvents() {
+  const ev = [], add = (u, type, gain = 1) => ev.push({ t: CM.wrap(tb(u)), beat: u, type, gain });
+  [0.5, 4.5, 8.5, 12.5].forEach(u => { add(u, 'bit:whoosh', 0.6); add(u + 0.9, 'bit:thud', 0.8); });
+  LINES.forEach(([a, , s]) => [...s].forEach((c, i) => { if (c !== ' ' && i % 2 === 0) add(a + (i / 26) / CM.B, 'bit:type', 0.5); }));
+  return ev.sort((a, b) => a.t - b.t);
+}
+window.T = CM.T; window.B = CM.B; window.LOOP = CM.loop; window.seek = seek; window.soundEvents = soundEvents;
+window.ready = CM.ready().then(ok => { seek(0); return ok; });
+seek(Number(CM.Q.get('t') || 0));
+</script>
+</body>
+</html>

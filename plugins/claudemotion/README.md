@@ -27,6 +27,11 @@ The `claudemotion` skill also triggers on plain requests like "make a launch vid
 - **drawn** - colored pencil on paper: wobbly boiling outlines, hatching, handwritten font, 24 fps feel.
 - **glass** - frosted glass panels over drifting colored light.
 - **funny** - loud colors, chunky outlines, squash and stretch, googly eyes, confetti, jokes.
+- **pixel** - 8-bit with real pixels on one grid: own 5x7 font, sprites, dithering, a pixel swarm. Palettes: night, gameboy, mono, arcade, candy, forest.
+- **paper** - editorial cut paper: grain, serif, contact shadows, unfolding cards. Palettes: green, clay, ocean, plum, night.
+- **terminal** - old CRT: phosphor glow, scanlines, content printed row by row. Palettes: green, amber, ice, red.
+- **neon** - glowing tubes that flicker on. Palettes: pink and cyan, green, gold, ice.
+- **blueprint** - a technical drawing that measures the morphing shape. Palettes: blue, white, board, cad.
 
 ## Requirements
 

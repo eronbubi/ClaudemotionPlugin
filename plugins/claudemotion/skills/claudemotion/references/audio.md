@@ -15,6 +15,7 @@
 ## UI sounds
 - `sounds.py` synthesises everything (no downloads).
   - Single sounds: click, toggle, check, key, whoosh, grab, drop, detent, move, capture, boing, whistle_up, whistle_down, scribble, chime, tap, snap, paper, swish, tink, type, thud, impact, riser, shimmer, bloop.
+  - `bit:<name>` plays any of these bit-crushed (9 kHz, 4 bit) for the pixel style, for example `bit:click`. It adds grit, not a tone.
   - Families (a list of variants): `pop` (8: taps, snap, paper, tink, swish, typewriter), `word` (6, for words of a sentence building up), `slam` (3, title words landing), `glitch` (3).
 - `mix.py` rotates through a family's variants in a shuffled order (never the same one twice in a row) and changes pitch (+-4.5 %) and level (-12/+8 %) of every event a little, so repeated cues never sound like one sample on loop. Unknown types are skipped with a note.
 - **Variety rule.** The user rejected the old `pop` (a single 520-780 Hz sine bloop, now `bloop`) as a cheap "tuut" that was on every reveal. Never put one tonal sound on repeated cues.

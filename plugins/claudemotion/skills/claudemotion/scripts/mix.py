@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from sounds import BANK, SR  # noqa: E402
+from sounds import SR, lookup  # noqa: E402
 
 
 def decode(path, start, dur):
@@ -120,11 +120,11 @@ def main():
     vrng = np.random.default_rng(11)
     fam_order, fam_count = {}, {}
     for ev in cues["events"]:
-        if ev["type"] not in BANK:
+        entry = lookup(ev["type"])
+        if entry is None:
             # removed sounds (e.g. the tonal "grab" beep) are skipped, so old pages still mix
             skipped[ev["type"]] = skipped.get(ev["type"], 0) + 1
             continue
-        entry = BANK[ev["type"]]
         if isinstance(entry, list):
             # a family: rotate through a shuffled order, never the same variant twice in a row
             order = fam_order.setdefault(ev["type"], list(vrng.permutation(len(entry))))

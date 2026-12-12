@@ -8,6 +8,12 @@
 <script src="engine/styles/drawn.js"></script>
 <script src="engine/styles/glass.js"></script>
 <script src="engine/styles/funny.js"></script>
+<script src="engine/pixelkit.js"></script>
+<script src="engine/styles/pixel.js"></script>
+<script src="engine/styles/paper.js"></script>
+<script src="engine/styles/terminal.js"></script>
+<script src="engine/styles/neon.js"></script>
+<script src="engine/styles/blueprint.js"></script>
 </head>
 <body>
 <script>
@@ -36,6 +42,7 @@ const SEQ = CM.loop
 const ST = CM.states(DEF, SEQ);
 const { at, txt, h, flexC, tb, S, c01 } = CM;
 const BOLD = CM.style.font.bold;
+const PIXEL = CM.styleName === 'pixel';   // pixel art icons instead of strokes
 
 /* clicks on the beat */
 const CLICK = { button: 3, toggle: 6 };
@@ -56,8 +63,8 @@ CM.cursorAt = t => [trCx.at(t), trCy.at(t), prCur.at(t)];
   const st = ST.button;
   const g = h('div', st.root, { position: 'absolute', inset: '0', ...flexC, gap: '12px', color: 'var(--accent-ink)', fontSize: '30px', fontWeight: BOLD, letterSpacing: '-0.02em' });
   h('span', g).textContent = 'Get started';
-  st.el.arrow = CM.svg('svg', g, { width: 26, height: 26, viewBox: '0 0 24 24' });
-  st.el.arrow.innerHTML = `<path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  st.el.arrow = PIXEL ? CM.sprite(st, 'arrow', 0, 0, 14, { parent: g, inline: true, colors: { '#': V['accent-ink'] } }) : CM.svg('svg', g, { width: 26, height: 26, viewBox: '0 0 24 24' });
+  if (!PIXEL) st.el.arrow.innerHTML = `<path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 /* toggle: the knob's two edges ride different springs */
 const trKL = new CM.Track(), trKR = new CM.Track();
@@ -67,13 +74,14 @@ trKR.to(5, 40, 26, 0.86).to(CLICK.toggle, 78, 28, 0.86).to(13, 40, 14, 0.92).don
   const st = ST.toggle;
   const ic = at(st, -214, 0, 56, 56, { ...flexC, borderRadius: '16px', background: 'var(--soft)', fontSize: '28px' });
   ic.textContent = CM.styleName === 'funny' ? '🌚' : '';
-  if (CM.styleName !== 'funny') {
+  if (PIXEL) CM.sprite(st, 'moon', 0, 0, 24, { parent: ic, inline: true, colors: { '#': V.ink } });
+  else if (CM.styleName !== 'funny') {
     const m = CM.svg('svg', ic, { width: 26, height: 26, viewBox: '0 0 24 24' });
     m.innerHTML = `<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
   }
   txt(st, CM.styleName === 'funny' ? 'Dark mode (spooky)' : 'Dark mode', -168, -14, 24, { weight: BOLD });
   txt(st, 'Easier on the eyes', -168, 18, 17, { weight: 400, color: 'var(--muted)' });
-  st.el.track = at(st, TOG_X, 0, 88, 50, { borderRadius: '25px', background: 'var(--soft)', boxShadow: 'inset 0 0 0 1.5px var(--line)' });
+  st.el.track = at(st, TOG_X, 0, 88, 50, { borderRadius: '25px', background: 'var(--soft)', boxShadow: 'inset 0 0 0 var(--lw) var(--line)' });
   st.el.knob = h('div', st.el.track, { position: 'absolute', top: '5px', height: '40px', borderRadius: '20px', background: '#FFFFFF', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' });
 }
 /* chart: bars grow on beats, the number counts up */
@@ -83,7 +91,7 @@ const BARS = [0.42, 0.66, 0.5, 0.82, 0.58, 0.94, 0.74];
   txt(st, CM.styleName === 'funny' ? 'Visitors (wow)' : 'Weekly visits', -270, -142, 20, { weight: BOLD, color: 'var(--muted)' });
   st.el.num = txt(st, '0', -270, -96, 52, { weight: BOLD, tn: true, ls: '-0.03em' });
   st.el.bars = BARS.map((v, i) => {
-    const b = h('div', st.root, { position: 'absolute', left: (st.w / 2 - 270 + i * 78) + 'px', bottom: '40px', width: '54px', height: '0px', borderRadius: '12px 12px 6px 6px', background: i === 5 ? 'var(--accent)' : 'var(--soft)', boxShadow: 'inset 0 0 0 1.5px var(--line)' });
+    const b = h('div', st.root, { position: 'absolute', left: (st.w / 2 - 270 + i * 78) + 'px', bottom: '40px', width: '54px', height: '0px', borderRadius: '12px 12px 6px 6px', background: i === 5 ? 'var(--accent)' : 'var(--soft)', boxShadow: 'inset 0 0 0 var(--lw) var(--line)' });
     return b;
   });
 }
@@ -91,8 +99,8 @@ const BARS = [0.42, 0.66, 0.5, 0.82, 0.58, 0.94, 0.74];
 {
   const st = ST.toast;
   const g = h('div', st.root, { position: 'absolute', inset: '0', ...flexC, gap: '14px', color: CM.styleName === 'glass' ? '#FFFFFF' : 'var(--surface)', fontSize: '24px', fontWeight: BOLD });
-  st.el.check = CM.svg('svg', g, { width: 30, height: 30, viewBox: '0 0 24 24' });
-  st.el.check.innerHTML = `<path d="M20 6 9 17l-5-5" pathLength="1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  st.el.check = PIXEL ? CM.sprite(st, 'check', 0, 0, 16, { parent: g, inline: true, colors: { '#': V.accent3 } }) : CM.svg('svg', g, { width: 30, height: 30, viewBox: '0 0 24 24' });
+  if (!PIXEL) st.el.check.innerHTML = `<path d="M20 6 9 17l-5-5" pathLength="1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
   h('span', g).textContent = CM.styleName === 'funny' ? 'Saved! You legend 🎉' : 'Saved to library';
 }
 
@@ -114,7 +122,8 @@ function seek(tIn) {
   /* toast check draws in */
   {
     const p = ST.toast.el.check.querySelector('path'), s = c01(S(t - tb(12.2), 16, 1));
-    if (s > 0.9995) { p.style.strokeDasharray = 'none'; } else { p.style.strokeDasharray = '1 1'; p.style.strokeDashoffset = (1 - s).toFixed(4); }
+    if (PIXEL) ST.toast.el.check.style.clipPath = `inset(0 ${(100 - 100 * Math.ceil(s * 9) / 9).toFixed(1)}% 0 0)`;
+    else if (s > 0.9995) { p.style.strokeDasharray = 'none'; } else { p.style.strokeDasharray = '1 1'; p.style.strokeDashoffset = (1 - s).toFixed(4); }
   }
   ST.button.el.arrow.style.transform = `translateX(${(6 * c01(S(t - tb(1.9), 18, 0.9)) * (t < tb(3.2) ? 1 : 0)).toFixed(2)}px)`;
 }

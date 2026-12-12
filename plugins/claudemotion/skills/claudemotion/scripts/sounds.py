@@ -268,6 +268,18 @@ def shimmer():
     return norm(s * env + 0.15 * hp(noise(len(t)), 6000) * env)
 
 
+def crush(s, rate=9000, bits=4):
+    """8-bit version of a sound: held samples at a low rate, few volume steps. The envelope is
+    followed first, so quiet tails keep their steps instead of vanishing. No new tone is added."""
+    n = max(1, round(SR / rate))
+    s = norm(np.asarray(s, dtype=float))
+    held = np.repeat(s[::n], n)[:len(s)]
+    win = np.ones(int(0.012 * SR)) / int(0.012 * SR)
+    env = np.sqrt(np.convolve(held ** 2, win, "same")) * 1.8 + 1e-4
+    q = 2 ** (bits - 1)
+    return norm(np.round(np.clip(held / env, -1, 1) * q) / q * np.round(np.minimum(env, 1) * 15) / 15)
+
+
 # A list of (samples, level) is a family: mix.py rotates through the variants (no
 # two the same in a row) and varies pitch and level a little on every event, so
 # repeated cues never sound like one beep on loop. "pop" used to be a single
@@ -292,3 +304,14 @@ BANK = {
     "slam": [(slam(58), 0.55), (slam(66), 0.5), (slam(50), 0.55)],
     "glitch": [(glitch(1), 0.22), (glitch(2), 0.22), (glitch(5), 0.22)],
 }
+
+
+def lookup(name):
+    """A bank entry by name; "bit:<name>" is the same sound bit-crushed (pixel style). None = unknown."""
+    if name.startswith("bit:"):
+        if name not in BANK:
+            e = BANK.get(name[4:])
+            if e is None:
+                return None
+            BANK[name] = [(crush(x), lvl) for x, lvl in e] if isinstance(e, list) else (crush(e[0]), e[1])
+    return BANK.get(name)

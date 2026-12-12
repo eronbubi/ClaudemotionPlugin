@@ -27,7 +27,7 @@
 
 ## 🎬 See it move
 
-Same page, same timeline - four completely different looks. Switch with one parameter.
+Same page, same timeline - completely different looks. Switch with one parameter.
 
 <table>
   <tr>
@@ -37,6 +37,17 @@ Same page, same timeline - four completely different looks. Switch with one para
   <tr>
     <td align="center"><img src="docs/assets/style-glass.gif" alt="glass style" width="100%"><br><b>glass</b><br><sub>frosted panels over drifting light · soft and calm</sub></td>
     <td align="center"><img src="docs/assets/style-funny.gif" alt="funny style" width="100%"><br><b>funny</b><br><sub>squash & stretch · googly eyes · confetti · jokes</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/assets/style-pixel.gif" alt="pixel style" width="100%"><br><b>pixel</b><br><sub>real 8-bit pixels on one grid · dithering · sprites · 6 palettes</sub></td>
+    <td align="center"><img src="docs/assets/style-paper.gif" alt="paper style" width="100%"><br><b>paper</b><br><sub>editorial cut paper · serif · cards that unfold</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/assets/style-terminal.gif" alt="terminal style" width="100%"><br><b>terminal</b><br><sub>CRT glow · scanlines · printed row by row</sub></td>
+    <td align="center"><img src="docs/assets/style-neon.gif" alt="neon style" width="100%"><br><b>neon</b><br><sub>glowing tubes that flicker on</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/assets/style-blueprint.gif" alt="blueprint style" width="50%"><br><b>blueprint</b><br><sub>a technical drawing that measures itself while it morphs</sub></td>
   </tr>
 </table>
 
@@ -147,6 +158,13 @@ A small history (`~/.claudemotion/history.json`) remembers the last videos, so t
 | **drawn** | colored pencil on paper, hatching, wobbly outlines that boil | animated on ones at 24 fps, little jumps | Gaegu | scribble · pop |
 | **glass** | frosted glass over drifting violet, cyan and pink light | critically damped, soft 10 px blur swaps | Geist | chime |
 | **funny** | loud colors, chunky outlines, hard shadows, polka dots | bouncy, squash & stretch, screen shake, confetti | Baloo 2 | boing · slide whistle |
+| **pixel** | 8-bit, one pixel grid for everything, dithered sky, hard shadows | 30 steps a second, dithered swaps, shake by whole pixels | own 5×7 font | bit-crushed clicks and hits |
+| **paper** | cut paper with grain, deep green, soft contact shadows | calm, content unfolds like a card | Newsreader | paper · swish · scribble |
+| **terminal** | phosphor glow, scanlines, square windows | no overshoot, printed row by row | JetBrains Mono | key · type · glitch |
+| **neon** | light tubes over a dark grid | tubes stutter on with every state | Outfit | glitch · impact · shimmer |
+| **blueprint** | drafting grid, thin lines, hatching, live dimensions | precise, plotted from left to right | IBM Plex Mono | scribble · detent · tap |
+
+pixel, paper, terminal, neon and blueprint come with several palettes (`?palette=gameboy`, `?palette=amber` …).
 
 Pages use CSS variables (`--ink`, `--accent`, `--surface` …), so one page renders in every style. Adding your own style is one file.
 
@@ -170,7 +188,7 @@ Pages use CSS variables (`--ink`, `--accent`, `--surface` …), so one page rend
 | `/claudemotion:edit <clips> <idea>` | Cuts your own footage and finishes it with motion graphics, captions and sound. |
 | `/claudemotion:chess <PGN>` | Turns a chess game into a video: Stockfish ratings, badges, trails, win chances, commentary. |
 | `/claudemotion:publish [video]` | Publishes a finished video on YouTube through YouTube Studio in the built-in browser - after asking visibility, title and description. |
-| `/claudemotion:styles [name]` | Shows the four styles or sets the project's default. |
+| `/claudemotion:styles [name]` | Shows the nine styles or sets the project's default. |
 
 Folders with a `claudemotion.json` load the video-session rules automatically at session start.
 
@@ -204,7 +222,8 @@ plugins/claudemotion/
     │   ├── engine/engine.js  springs, tracks, morph, camera, cursor, presence
     │   ├── engine/edit.js    edit mode: cut list, footage player, transitions, captions
     │   ├── engine/chess.js   chess board, move trails, quality badges, win chances
-    │   ├── engine/styles/    standard · drawn · glass · funny
+    │   ├── engine/pixelkit.js  pixel font, sprites, dithering, pixel swarm
+    │   ├── engine/styles/    standard · drawn · glass · funny · pixel · paper · terminal · neon · blueprint
     │   ├── demo.html         a complete example page
     │   └── edit.html         an example edit page
     └── scripts/

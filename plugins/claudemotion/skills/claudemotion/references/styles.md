@@ -1,6 +1,6 @@
 # Styles
 
-Pick with `?style=<name>` (render.py `--query "style=<name>"`). Every style file is in `templates/engine/styles/`. Colors live in the style's `vars`; pages use `var(--ink)`, `var(--muted)`, `var(--soft)`, `var(--line)`, `var(--accent)`, `var(--accent-ink)`, `var(--surface)` so the same page works in every style. To change a palette for one video, set the style's `vars` before `CM.mount()` (for example `CM.styles.standard.vars.accent = '#2E6BFF'`); after mounting the colors are fixed.
+Pick with `?style=<name>` (render.py `--query "style=<name>"`). Every style file is in `templates/engine/styles/`. Colors live in the style's `vars`; pages use `var(--ink)`, `var(--muted)`, `var(--soft)`, `var(--line)`, `var(--accent)`, `var(--accent-ink)`, `var(--surface)` so the same page works in every style. `var(--lw)` is the line width for thin outlines (one whole pixel in the pixel style). Some styles have named palettes: `?palette=<name>` or `data-palette` on `<html>`. To change a palette for one video, set the style's `vars` before `CM.mount()` (for example `CM.styles.standard.vars.accent = '#2E6BFF'`); after mounting the colors are fixed.
 
 ## standard (default)
 Dribbble-level UI motion. Warm-gray canvas with a dot grid, white components, black ink, at most one accent. Geist. Springs with a tiny overshoot at most (morph z 0.82), content swaps with a 5 px blur.
@@ -21,5 +21,44 @@ Everything a bit too much. Cream background with big polka dots, chunky 5 px bla
 Humor lives in the copy too: playful labels ("Dark mode (spooky)", "Saved! You legend"), emoji allowed, exaggerated numbers only if the user's facts allow it. Sounds: `boing`, `whistle_up`, `whistle_down`, `pop`.
 Avoid: anything that makes the real information unreadable; keep the punchline short.
 
+## pixel
+8-bit with real pixels. A mosaic filter on `#stage` takes one sample per cell, so shapes, text, sprites and the cursor share one grid and nothing is anti-aliased. Load `engine/pixelkit.js` before `styles/pixel.js`. Night sky in an ordered dither with twinkling stars, cream panels with a one-pixel outline, bevel and hard shadow, the bundled 5x7 font "Claudemotion Pixel" (400 and 700, umlauts and accents, no download). Motion runs in steps of 1/30 s, content swaps through a dither pattern instead of a fade, impacts shake by whole cells, `CM.style.bursts.push({ t, x, y })` throws square sparks.
+- Options: `?px=5` screen px per pixel (default 4 at 1080, 5 at 1440; 6-8 is chunkier), `?crt=1` scanlines. Palettes: `gameboy` (four greens), `mono` (black and white), `arcade` (black, cyan, pink), `candy` (pastel), `forest` (white and green); default night.
+- Text: once the fonts are in, every text in a state is rounded to whole font pixels at the zoom the state rests at and moved onto the grid. The smallest text is 10 cells (50 px at 1440), so write short lines and leave room: small labels get bigger than in other styles. For text outside of states use the canvas helpers.
+- Icons: `CM.sprite(st, 'heart', x, y, size)` instead of stroked SVGs, which break up on the grid. Built in: heart, star, coin, gem, bolt, trophy, rocket, bot, chip, cloud, check, cross, arrow, play, moon, sun; or pass your own rows of characters (color keys in `pixelkit.js`).
+- The kit on a canvas (`templates/pixel.html`): `CM.pixel.canvas`, `.text`, `.dissolve` (dithered wipe), and `.swarm`, one swarm of blocks that re-forms into sprites, words and charts at every key. For data stories give every fact its own picture and let the swarm carry the change.
+- Rendering: `render.py` uses the GPU for this style (the filter is about 25 times slower on the CPU) and captures every 1/30 s step once, so all motion must come from `CM.time(t)`.
+Do: full-frame color flips, dithered wipes, counters, big sprites. Sounds: `bit:` in front of any sound (`bit:click`, `bit:whoosh`, `bit:thud`) gives a crushed 8-bit version; no square-wave beeps.
+Avoid: lines thinner than one cell, blur, gradients, small text, rotating text, mixing two pixel sizes (scale sprites by whole numbers only), characters, art or music of existing games.
+
+## paper
+An editorial page made of cut paper. Warm stock with grain, Newsreader (serif, 400/500/600), deep green as the only strong color, sheets with a contact shadow, three large cut-out shapes that drift slowly in the corners. Calm, almost no overshoot (morph z 0.94); content unfolds from its top edge like a card.
+- Palettes: `clay`, `ocean`, `plum`, `night`; default green. `CM.style.drift = 0` stops the background sheets.
+- `class="cut"` gives an SVG or element the shadow of a cut-out; `const u = CM.style.underline(st, x, y, w)` and `u.draw(k)` pull a pen stroke under a word.
+- Render with `--fast`: grain makes PNG frames slow to encode (about 540 ms against 80 ms per frame).
+Do: one strong sentence per state, pictures built from flat cut shapes, folds and slides. Sounds: `paper`, `swish`, `snap`, `scribble`.
+Avoid: glows, gradients, thin technical fonts, bouncing.
+
+## terminal
+An old CRT. Phosphor text with a soft bloom (JetBrains Mono), scanlines, a slow refresh band, dark corners, thin boxes whose corners stay square whatever radius a state asks for. Critically damped motion, no overshoot; content is printed from the top in nine rows.
+- Palettes: `amber`, `ice`, `red`; default green.
+- `class="caret"` is a blinking block; `CM.style.type(el, text, k)` types a text with a caret, k 0 to 1.
+Do: prompts, logs, diffs, tables, ASCII rules, type-on. Sounds: `key`, `type`, `click`, `glitch`.
+Avoid: rounded cards, photos, text under about 20 px on screen (the scanlines eat it), commands or output the user did not give.
+
+## neon
+Glowing tubes at night. Near-black violet, a grid that follows the camera, panels outlined with a tube: accent2 for surfaces, accent for accent shapes, white for ink shapes. The tube stutters on for a third of a second with every new state, and the room takes its color. Outfit (400-700).
+- Palettes: `green`, `gold`, `ice`; default pink and cyan. `CM.style.tube` is the tube width.
+- `class="glow"` and `"glow2"` light a headline in accent or accent2.
+Do: one or two glowing things per frame, big short words, dark pauses before a tube comes on. Sounds: `glitch` at low gain for the flicker, `impact`, `riser`, `shimmer`.
+Avoid: glow on body text, more than three tube colors, light backgrounds.
+
+## blueprint
+A technical drawing that measures itself. Drafting blue, a two-step grid that moves with the camera, a sheet frame with zone marks, thin white outlines, center lines, hatched accents, and dimension lines whose numbers are the real width and height of the shape while it morphs. IBM Plex Mono. Precise motion without overshoot; content is plotted from left to right. The cursor is a crosshair.
+- Palettes: `white` (blue ink on white), `board` (dark green), `cad` (near-black with green); default blue.
+- `CM.style.dims = false` hides the dimension lines (do this if a viewer could take them for real product data), `CM.style.sheet = false` before mounting hides the frame.
+Do: architecture, hardware, pipelines, exploded views, parts drawn with stroke-dashoffset, callouts with leader lines. Sounds: `scribble`, `tap`, `detent`, `snap`.
+Avoid: soft shadows, round pills (corners stay at 14 or less), more than one accent.
+
 ## Adding a style
-Copy `standard.js`, rename, and adjust `vars`, `font`, `morph`, `spring`, `pop`, `swap`, `timeStep`, `mount`, `frame`, `surface`, `after`. Load it in the page with another `<script>` tag.
+Copy `standard.js`, rename, and adjust `vars`, `palettes`, `font`, `morph`, `spring`, `pop`, `swap`, `timeStep`, `mount`, `frame`, `surface`, `after`. Optional hooks: `prepare(els)` runs once when the fonts are loaded, `snapView(x, y)` rounds the camera position. Load it in the page with another `<script>` tag. `render.py sheet` and `loopcheck` on `demo.html?style=<name>` show at once whether it holds.

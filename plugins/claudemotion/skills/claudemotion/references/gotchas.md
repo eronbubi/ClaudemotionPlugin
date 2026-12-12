@@ -21,6 +21,13 @@
 - **4 subframes** show faint ghost copies on very fast motion; 8 subframes halve them at double render time. Mention it when relevant.
 - **Spinner/blur on `#cam`**: never put `filter`, `opacity` or `will-change` on `#cam` in glass (isolates the backdrop) or in any style (blurry text when scaled). The drawn style's pencil filter on `#cam` is the one deliberate exception.
 
+## Pixel, paper and other looks
+- **Real pixels or none.** Pixel art with two pixel sizes, smooth edges or half-pixel positions looks fake. In the pixel style everything passes one mosaic filter; keep lines at `var(--lw)` or thicker, use `CM.sprite` for icons and whole-number scales.
+- **All pixel motion from `CM.time(t)`.** `render.py` captures each 1/30 s step once; a value taken from the raw time would jump or stay behind.
+- **Live SVG noise (`feTurbulence`) over the full frame** costs about half a second per frame. Bake grain into a bitmap once, as `paper.js` does, and render grainy pages with `--fast` (noisy PNGs are slow to encode).
+- **Full-frame SVG filters** are painted on the CPU unless the page gets the GPU: `--gl gpu`, automatic for the pixel style.
+- **A page helper named `T`, `B` or `LOOP`** used to shadow the timeline values and broke the render; `render.py` now reads them from `window`, but pick other names anyway.
+
 ## 3D
 - three.js product shots from primitives look like toys: products go to Blender (`workflow-3d.md`). The user rejected the first three.js phone.
 - A 3D page must load `engine/3d/three.bundle.js` by that file name: `render.py` turns on the GPU only when it finds it (or pass `--gl gpu`). On SwiftShader (no GPU) frames take several times longer.

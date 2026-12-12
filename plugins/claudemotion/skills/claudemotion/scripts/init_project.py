@@ -4,7 +4,7 @@
 
 Creates (never overwrites existing files):
   claudemotion.json   project settings read by the session hook
-  engine/             copy of the engine and the four styles
+  engine/             copy of the engine and all styles
   audio/  out/        song files and render output
   footage/            edit format only: clips unpacked by scripts/footage.py
   demo.html / edit.html  a working example page (edit.html for the edit format)
@@ -17,12 +17,13 @@ import shutil
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent
+STYLES = sorted(p.stem for p in (SKILL / "templates" / "engine" / "styles").glob("*.js"))
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder", nargs="?", default=".")
-    ap.add_argument("--style", default="standard", choices=["standard", "drawn", "glass", "funny"])
+    ap.add_argument("--style", default="standard", choices=STYLES)
     ap.add_argument("--format", default="short", choices=["short", "long", "edit", "chess", "3d"])
     ap.add_argument("--output", default=str(Path.home() / "Downloads"))
     a = ap.parse_args()

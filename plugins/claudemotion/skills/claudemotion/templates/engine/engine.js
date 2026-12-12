@@ -11,7 +11,8 @@
  *   mode=short|long   short: 1440x1440 loop; long: 1920x1080, no loop
  *   w, h              frame size override
  *   beat              seconds per unit
- *   style             standard | drawn | glass | funny
+ *   style             standard | drawn | glass | funny | pixel | paper | terminal | neon | blueprint
+ *   palette           a named palette of the style (see references/styles.md)
  *   loop=0|1          override the loop default of the mode
  *   t                 initial time for manual preview
  */
@@ -123,15 +124,20 @@
   CM.mount = function () {
     const st = CM.styles[CM.styleName] || CM.styles.standard;
     CM.style = st;
+    CM.paletteName = Q.get('palette') || root.dataset.palette || '';
+    if (st.palettes && st.palettes[CM.paletteName]) Object.assign(st.vars, st.palettes[CM.paletteName]);
     const v = st.vars;
     const rs = root.style;
     for (const k in v) rs.setProperty('--' + k, v[k]);
     rs.setProperty('--font', `"${st.font.family}"`); // quoted: names like "Baloo 2" are invalid unquoted
-    const link = CM.h('link', document.head);
-    CM.fontCss = new Promise(res => { link.onload = res; link.onerror = res; });
-    link.rel = 'stylesheet'; link.href = st.font.href;
+    if (st.font.href) {
+      const link = CM.h('link', document.head);
+      CM.fontCss = new Promise(res => { link.onload = res; link.onerror = res; });
+      link.rel = 'stylesheet'; link.href = st.font.href;
+    }
     const base = CM.h('style', document.head);
     base.textContent = `
+      ${st.font.css || ''}
       * { box-sizing: border-box; margin: 0; padding: 0; }
       html, body { width: ${CM.W}px; height: ${CM.H}px; overflow: hidden; background: ${v.bg}; }
       body { font-family: var(--font), system-ui, sans-serif; -webkit-font-smoothing: antialiased; color: var(--ink); }
@@ -144,6 +150,7 @@
       .st { position: absolute; left: 50%; top: 50%; display: none; transform-origin: 50% 50%; }
       .tn { font-variant-numeric: tabular-nums; }
       .w { display: inline-block; white-space: pre; }
+      :root { --lw: ${st.lineWidth || 1.5}px; }
       #cursor { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 3px 2.5px; }
       ${st.css || ''}`;
     const stage = CM.h('div', document.body); stage.id = 'stage';
@@ -182,7 +189,7 @@
       const d = DEF[name];
       const el = CM.h('div', CM.els.shape, { width: d.w + 'px', height: d.h + 'px', marginLeft: -d.w / 2 + 'px', marginTop: -d.h / 2 + 'px' });
       el.className = 'st';
-      ST[name] = { ...d, name, root: el, el: {} };
+      ST[name] = { ...d, name, z: fit(d), root: el, el: {} };   // z: the camera zoom this state rests at
     }
     CM.WIN = SEQ.map(([name, u], i) => {
       const a = CM.tb(u);
@@ -246,7 +253,8 @@
   CM.time = tIn => {
     let t = CM.wrap(tIn);
     const q = CM.style.timeStep;
-    if (q) t = Math.floor(t / q + 1e-6) * q; // animation "on ones" at the style's frame rate
+    /* animation "on ones" at the style's frame rate; stepPhase moves the step edges between frames */
+    if (q) t = CM.wrap(Math.floor(t / q + (CM.style.stepPhase || 1e-6)) * q);
     return t;
   };
   CM.impacts = [];      // seconds; clicks, landings: used by squash and shake
@@ -264,7 +272,8 @@
     const fx = (st.frame && st.frame(t, m, els)) || {};
     const s = m.cam * (CM.kickAt ? CM.kickAt(t) : 1);
     const pan = CM.panAt ? CM.panAt(t) : [0, 0];
-    const vx = CM.W / 2 - s * pan[0] + (fx.shakeX || 0), vy = CM.H / 2 - s * pan[1] + (fx.shakeY || 0);
+    let vx = CM.W / 2 - s * pan[0] + (fx.shakeX || 0), vy = CM.H / 2 - s * pan[1] + (fx.shakeY || 0);
+    if (st.snapView) [vx, vy] = st.snapView(vx, vy);
     const rot = (fx.rot || 0) + (CM.tiltAt ? CM.tiltAt(t) : 0);
     CM.view = { s, x: vx, y: vy, rot };
     els.cam.style.transform = `translate(${vx.toFixed(2)}px,${vy.toFixed(2)}px) rotate(${rot.toFixed(3)}deg) scale(${s.toFixed(5)})`;
@@ -319,6 +328,7 @@
     return (CM.fontCss || Promise.resolve())
       .then(() => Promise.all(specs.map(s => document.fonts.load(s, SAMPLE))))
       .then(() => document.fonts.ready)
+      .then(() => { if (CM.style.prepare) CM.style.prepare(CM.els); })   // one-time layout pass once the fonts are in
       .then(() => specs.every(s => document.fonts.check(s, SAMPLE) && [...document.fonts].some(ff => ff.status === 'loaded' && s.includes(`"${ff.family.replace(/"/g, '')}"`))));
   };
 })();
