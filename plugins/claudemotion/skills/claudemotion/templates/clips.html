@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-style="standard" data-mode="long" data-beat="1">
+<head>
+<meta charset="utf-8">
+<title>Claudemotion clips example</title>
+<script src="engine/engine.js"></script>
+<script src="engine/pixelkit.js"></script>
+<script src="engine/styles/standard.js"></script>
+<script src="engine/styles/drawn.js"></script>
+<script src="engine/styles/glass.js"></script>
+<script src="engine/styles/funny.js"></script>
+<script src="engine/styles/pixel.js"></script>
+<script src="engine/styles/paper.js"></script>
+<script src="engine/styles/terminal.js"></script>
+<script src="engine/styles/neon.js"></script>
+<script src="engine/styles/blueprint.js"></script>
+<script src="footage/footage.js"></script>
+<script src="engine/edit.js"></script>
+</head>
+<body>
+<script>
+'use strict';
+/* Researched clips inside a motion graphic. An example of the calls, not a story to reuse:
+   a clip fills the frame behind a label, then plays inside a card while the next one waits.
+   Clips come from scripts/clips.py; the first two in footage/ are used. ?look=none (or
+   data-look="none" on <html>) shows them in their original colors. Units are seconds. */
+CM.mount();
+CM.timeline(10);
+const { S, c01 } = CM, [ONE, TWO = ONE] = Object.keys(CM.FOOTAGE.clips);
+if (!ONE) throw new Error('add a clip first: scripts/clips.py get ...');
+const BOLD = CM.style.font.bold;
+
+const ST = CM.states({
+  label: { w: 560, h: 130, r: 65, tone: 'surface', zoom: 1.2 },
+  card: { w: 760, h: 560, r: 36, tone: 'surface' },
+}, [['label', 0], ['card', 4.5]], { fitW: 0.8, fitH: 0.8 });
+
+const back = CM.clip(null, ONE, { full: true, zoom: [1.12, 1] });
+CM.txt(ST.label, 'Your title', 0, 0, 40, { weight: BOLD, anchor: 'c' });
+const shot = CM.clip(ST.card, TWO, { x: 0, y: -46, w: 700, h: 394, r: 16, zoom: [1, 1.15], focus: [[0.5, 0.5], [0.5, 0.4]], dur: 5.5 });
+const cap = CM.txt(ST.card, 'Your caption', -344, 200, 36, { weight: BOLD });
+const sub = CM.txt(ST.card, 'one short line about what is seen', -344, 244, 20, { weight: 400, color: 'var(--muted)' });
+
+function seek(tIn) {
+  const t = CM.time(tIn);
+  CM.render(t);
+  /* the backdrop leaves upwards when the card opens; hidden clips need no frame */
+  const out = c01(S(t - 4.5, 9, 1));
+  back.el.style.display = out > 0.999 ? 'none' : 'block';
+  back.el.style.transform = `translateY(${(-out * CM.H * 1.02).toFixed(1)}px)`;
+  if (out < 0.999) back.at(t, 0);
+  if (t > 4.3) shot.at(t, 4.5);
+  CM.reveal(cap, 5.0, t, 14); CM.reveal(sub, 5.15, t, 14);
+}
+function soundEvents() {
+  return [[0.1, 'whoosh', 0.5], [4.5, 'swish', 0.6], [5.0, 'snap', 0.6]].map(([t, type, gain]) => ({ t, beat: t, type, gain }));
+}
+window.T = CM.T; window.B = CM.B; window.LOOP = false; window.seek = seek; window.soundEvents = soundEvents;
+window.ready = CM.ready().then(ok => { seek(0); return ok; });
+</script>
+</body>
+</html>

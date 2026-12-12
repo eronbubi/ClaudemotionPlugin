@@ -60,5 +60,8 @@ A technical drawing that measures itself. Drafting blue, a two-step grid that mo
 Do: architecture, hardware, pipelines, exploded views, parts drawn with stroke-dashoffset, callouts with leader lines. Sounds: `scribble`, `tap`, `detent`, `snap`.
 Avoid: soft shadows, round pills (corners stay at 14 or less), more than one accent.
 
+## Clips in a style
+Every style has a default look for footage (`clip: { look, css }` in the style file): dither in pixel, duotone in terminal and neon, edges in blueprint, print in paper and drawn, the plain clip in standard, glass and funny. Switch it off for a whole video with `data-look="none"` on `<html>`, or per clip with `look`. See `clips.md`.
+
 ## Adding a style
 Copy `standard.js`, rename, and adjust `vars`, `palettes`, `font`, `morph`, `spring`, `pop`, `swap`, `timeStep`, `mount`, `frame`, `surface`, `after`. Optional hooks: `prepare(els)` runs once when the fonts are loaded, `snapView(x, y)` rounds the camera position. Load it in the page with another `<script>` tag. `render.py sheet` and `loopcheck` on `demo.html?style=<name>` show at once whether it holds.

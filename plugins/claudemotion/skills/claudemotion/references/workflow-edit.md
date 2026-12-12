@@ -9,6 +9,7 @@ The renderer seeks the page frame by frame. A `<video>` element cannot be seeked
 ## Steps
 
 1. **Ask first** (AskUserQuestion), on top of the usual questions:
+   - whether Claude should research extra free clips as B-roll (`clips.md`)
    - which clips, and what is in them (who speaks, what happens, the best moments with timestamps if the user knows them)
    - the cut: length, order, what must stay in, what can go; pacing (calm, punchy, montage on the beat)
    - graphics: titles, names and roles for lower thirds, captions yes/no, end card text, logo

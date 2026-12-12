@@ -24,7 +24,7 @@ process.stdin.on('end', () => {
     const ctx = [
       'CLAUDEMOTION VIDEO SESSION (this folder has claudemotion.json).',
       `Defaults: style "${cfg.style || 'standard'}", ${fmt}, deliver finished MP4s to ${out}.`,
-      'For any video request use the claudemotion skill and its workflow: setup check, then ask the open questions with AskUserQuestion,',
+      'For any video request use the claudemotion skill and its workflow: setup check, then ask the open questions with AskUserQuestion (always also: footage or not - none, clips Claude researches, own clips; references/clips.md),',
       'pick a fresh concept (references/structures.md + scripts/history.py show: never repeat the opener or story shape of the last two videos),',
       'analyze the song, show the state/scene plan on the beat grid or timeline, and write no code before the user agreed.',
       'Pages use the engine in ./engine (pure seek(t), closed-form springs, one morphing shape). Review contact sheets before the full render,',

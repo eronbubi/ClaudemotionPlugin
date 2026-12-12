@@ -33,6 +33,10 @@ The `claudemotion` skill also triggers on plain requests like "make a launch vid
 - **neon** - glowing tubes that flicker on. Palettes: pink and cyan, green, gold, ice.
 - **blueprint** - a technical drawing that measures the morphing shape. Palettes: blue, white, board, cad.
 
+## Researched clips
+
+When a video starts, Claudemotion asks whether it should contain footage: none, clips that Claude researches, your own, or both. For researched clips Claude searches Wikimedia Commons and NASA (no key), and Pexels and Pixabay if you set `PEXELS_API_KEY` or `PIXABAY_API_KEY`; it previews the candidates, shows you clips and licenses, and downloads only after your OK. Every clip can take on the look of the style (dithered, duotone, ASCII, line drawing, halftone, print) or keep its original colors. Sources and required credits are collected in `clips/CREDITS.md`.
+
 ## Requirements
 
 Python 3.9+, `pip install numpy pillow playwright`, `python -m playwright install chromium`, ffmpeg with libx264 on PATH, Node.js (for the session hook), internet access for Google Fonts during rendering. For photoreal 3D: Blender 4.2+ and ideally an NVIDIA RTX GPU (OptiX). three.js r187 and opentype.js are bundled (MIT, `engine/3d/LICENSES.txt`).

@@ -5,7 +5,7 @@ After a video is delivered, Claudemotion offers to publish it on YouTube through
 ## 1. Ask (AskUserQuestion, one call)
 
 - **Publish?** First option: the visibility from the project or the last answer, default "Public". Other options: "Unlisted", "Private", "No, don't publish". "No" ends the flow.
-- **Title and description**: propose a title (max 100 characters) and a short description written from the facts of the video (no invented claims, credits for third-party material such as NASA images or the song in the description). The user can edit them through "Other".
+- **Title and description**: propose a title (max 100 characters) and a short description written from the facts of the video (no invented claims, credits for third-party material such as NASA images or the song in the description; if the project has `clips/credits.json`, the required lines of `clips.py credits` word for word). The user can edit them through "Other".
 - Shorts: a 9:16 video under 60 s becomes a Short automatically; add `#Shorts` to the title or description only if the user wants it.
 - Mention once if the video uses a commercial song: YouTube may claim it or block it in some countries.
 

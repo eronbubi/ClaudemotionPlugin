@@ -22,6 +22,7 @@ CM.defineStyle('terminal', {
   rows: 9,          // a swap prints the content in this many steps
   radius: 5,        // corners stay square whatever the state asks for
   flicker: 0.03,
+  clip: { look: 'duotone', css: { borderRadius: '3px', boxShadow: '0 0 0 2px var(--line)' } },   // look: 'ascii' prints it in characters
   css: `
     #cam { text-shadow: 0 0 0.10em currentColor, 0 0 0.5em color-mix(in srgb, currentColor 45%, transparent); }
     #shape svg, #over svg { filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 60%, transparent)); }

@@ -19,6 +19,7 @@ CM.defineStyle('blueprint', {
   swap: { blur: 0, dy: 0, scale: 0, w: 14 },
   timeStep: 0,
   dims: true,       // dimension lines around the shape
+  clip: { look: 'edges', css: { borderRadius: '0', boxShadow: '0 0 0 2px var(--line)' } },
   sheet: true,      // the drawing frame with zone marks
   radius: 14,       // corners never get rounder than this
   mount(els) {

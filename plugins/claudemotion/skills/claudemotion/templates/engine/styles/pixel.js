@@ -29,6 +29,7 @@ CM.defineStyle('pixel', {
   steady: true,       // everything moves on these steps, so render.py captures each step once
   cell: 0,            // screen px per pixel, 0 = automatic
   crt: false,
+  clip: { look: 'dither' },   // footage in the palette, one cell per pixel (CM.clip in edit.js)
   stars: 70,
   shake: 2,           // cells, on CM.impacts
   bursts: [],         // [{ t, x, y, c? }] in seconds and world units: square sparks

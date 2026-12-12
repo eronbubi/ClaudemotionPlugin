@@ -18,6 +18,8 @@ CM.defineStyle('neon', {
   pop: { w: 24, z: 0.78 },
   swap: { blur: 7, dy: 0, scale: 0.02, w: 22 },
   timeStep: 0,
+  clip: { look: 'duotone' },
+  tones: ['bg', 'accent', 'accent2'],
   tube: 3,          // tube width in world px
   css: `
     .glow { text-shadow: 0 0 0.04em #FFFFFF, 0 0 0.18em currentColor, 0 0 0.55em var(--accent), 0 0 1.3em var(--accent); }

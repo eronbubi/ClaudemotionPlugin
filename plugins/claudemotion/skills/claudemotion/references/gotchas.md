@@ -28,6 +28,12 @@
 - **Full-frame SVG filters** are painted on the CPU unless the page gets the GPU: `--gl gpu`, automatic for the pixel style.
 - **A page helper named `T`, `B` or `LOOP`** used to shadow the timeline values and broke the render; `render.py` now reads them from `window`, but pick other names anyway.
 
+## Researched clips
+- **A thumbnail is not the clip.** A CC0 clip called "Ocean surface waves 09" turned out to be filmed through a dark window; only the preview strip showed it. Always run `clips.py preview`.
+- **Canvas looks on `file://` pages** need `--allow-file-access-from-files`; `render.py` sets it when the page loads `footage/footage.js`.
+- **Wikimedia answers 429** when a script opens many connections to its file server. `clips.py` waits, uses the still service for previews and downloads a file in one go.
+- **A single company name in a NASA credit** (for example a launch provider) can mean the footage is not NASA's: check the page.
+
 ## 3D
 - three.js product shots from primitives look like toys: products go to Blender (`workflow-3d.md`). The user rejected the first three.js phone.
 - A 3D page must load `engine/3d/three.bundle.js` by that file name: `render.py` turns on the GPU only when it finds it (or pass `--gl gpu`). On SwiftShader (no GPU) frames take several times longer.

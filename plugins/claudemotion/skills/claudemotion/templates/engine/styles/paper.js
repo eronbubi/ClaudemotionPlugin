@@ -20,6 +20,7 @@ CM.defineStyle('paper', {
   swap: { blur: 0, dy: 0, scale: 0, w: 15 },
   timeStep: 0,
   fold: 64,         // degrees the content unfolds from
+  clip: { look: 'print', css: { boxShadow: '0 0 0 7px var(--surface), 0 1px 2px 7px rgba(60,48,28,0.25), 0 12px 24px rgba(60,48,28,0.20)', borderRadius: '2px' } },
   drift: 1,         // movement of the background sheets, 0 = still
   css: `
     #shape { perspective: 1400px; }

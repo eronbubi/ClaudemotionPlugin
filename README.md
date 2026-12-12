@@ -59,6 +59,14 @@ For explainers, launches and walkthroughs: 1920×1080 at 60 fps, scenes timed in
 
 <sub>GIFs are downscaled previews. Real renders are 1440×1440 or 1920×1080 MP4 at 60 fps with motion blur and sound.</sub>
 
+### 🔎 Researched clips
+
+Say yes to clips and Claude looks for free footage itself: Wikimedia Commons and NASA without any key, Pexels and Pixabay with a free one. It previews the candidates, shows you the choice with licenses, fetches only the seconds it needs, and builds them in - in the look of the style or in their original colors. Required credits are written for you.
+
+<p align="center"><img src="docs/assets/clips-looks.jpg" alt="one clip in nine looks" width="100%"></p>
+
+<sub>Footage: "Alaskan Way Viaduct timelapse" by jonknee, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, <a href="https://commons.wikimedia.org/wiki/File:Alaskan_Way_Viaduct_timelapse.webm">Wikimedia Commons</a>, edited.</sub>
+
 ### ✂️ Edit mode: your footage, finished as code
 
 Bring your own clips - talking head, product demo, screen recording, B-roll - and Claude cuts them and lays motion graphics on top:
@@ -222,6 +230,7 @@ plugins/claudemotion/
     │   ├── engine/engine.js  springs, tracks, morph, camera, cursor, presence
     │   ├── engine/edit.js    edit mode: cut list, footage player, transitions, captions
     │   ├── engine/chess.js   chess board, move trails, quality badges, win chances
+    │   ├── clips.html        researched clips inside motion graphics
     │   ├── engine/pixelkit.js  pixel font, sprites, dithering, pixel swarm
     │   ├── engine/styles/    standard · drawn · glass · funny · pixel · paper · terminal · neon · blueprint
     │   ├── demo.html         a complete example page

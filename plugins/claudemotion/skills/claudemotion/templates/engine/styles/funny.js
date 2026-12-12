@@ -16,6 +16,7 @@ CM.defineStyle('funny', {
   timeStep: 0,
   eyes: true,
   shake: 9,
+  clip: { look: 'none', css: { boxShadow: '0 0 0 4px var(--line)', filter: 'saturate(1.35) contrast(1.05)' } },
   bursts: [],      // [{ t, x, y }] in seconds and world units: confetti
   css: `#bg { background-repeat: repeat; } .st { letter-spacing: 0; }`,
   mount(els) {

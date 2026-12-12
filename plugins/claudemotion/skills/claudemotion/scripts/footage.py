@@ -95,10 +95,25 @@ def add(a, root):
     from PIL import Image
     with Image.open(first) as im:
         w, h = im.size
+    # dark and bright end of the whole clip: the looks of edit.js use one fixed range, so they never flicker
+    shots = sorted(out.glob("f*.jpg"))
+    hist = [0] * 256
+    for f in shots[::max(1, len(shots) // 24)]:
+        with Image.open(f) as im:
+            for i, n in enumerate(im.convert("L").resize((160, 90)).histogram()):
+                hist[i] += n
+    total, run, lo, hi = sum(hist), 0, None, 255
+    for i, n in enumerate(hist):
+        run += n
+        if lo is None and run >= 0.015 * total:
+            lo = i
+        if run >= 0.985 * total:
+            hi = i
+            break
     mb = sum(f.stat().st_size for f in out.iterdir()) / 1e6
     data = load(root)
     data["clips"][cid] = {"dir": f"footage/{cid}", "src": src.name, "start": round(start, 4), "end": round(start + frames / fps, 4),
-                          "fps": fps, "frames": frames, "w": w, "h": h, "audio": info["audio"]}
+                          "fps": fps, "frames": frames, "w": w, "h": h, "audio": info["audio"], "levels": [lo, max(hi, lo + 60)]}
     save(root, data)
     print(f"{cid}: {frames} frames at {fps:g} fps, {w}x{h}, source {start:.2f}-{start + frames / fps:.2f} s, "
           f"sound {'yes' if info['audio'] else 'no (silence)'}, {mb:.0f} MB on disk")

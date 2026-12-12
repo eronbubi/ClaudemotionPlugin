@@ -1,5 +1,6 @@
 """Check everything Claudemotion needs. Prints one line per item and the
 exact command to fix anything missing. Installs nothing by itself."""
+import os
 import importlib
 import shutil
 import subprocess
@@ -47,6 +48,9 @@ try:  # optional: chess videos (scripts/chess_game.py; Stockfish is checked by `
     print(f"[ok] python-chess (optional, chess videos): {chess.__version__}")
 except ImportError:
     print(f"[optional] python-chess: not installed, only needed for chess videos\n        install: {sys.executable} -m pip install chess")
+keys = [k for k in ("PEXELS", "PIXABAY") if os.environ.get(k + "_API_KEY")]
+print(f"[ok] clip research: Wikimedia Commons, NASA{''.join(', ' + k.title() for k in keys)}"
+      + ("" if keys else "  (more modern stock footage with a free PEXELS_API_KEY or PIXABAY_API_KEY)"))
 try:  # optional: 3D. Blender for photoreal shots, WebGL on the GPU for three.js pages
     sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
     from blender3d import find_blender

@@ -89,9 +89,17 @@ def gl_args():
     return []
 
 
+def file_args():
+    """The looks of edit.js read the pixels of footage frames; Chromium blocks that for file:// images by default."""
+    try:
+        return ["--allow-file-access-from-files"] if "footage/footage.js" in Path(A.page).read_text(encoding="utf-8", errors="ignore") else []
+    except OSError:
+        return []
+
+
 def open_page(p):
     w, h = size()
-    browser = p.chromium.launch(args=["--force-color-profile=srgb", "--disable-lcd-text", "--font-render-hinting=none"] + gl_args())
+    browser = p.chromium.launch(args=["--force-color-profile=srgb", "--disable-lcd-text", "--font-render-hinting=none"] + gl_args() + file_args())
     page = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
     q = f"mode={A.fmt}&w={w}&h={h}" + (("&" + A.query) if A.query else "")
     page.goto(Path(A.page).resolve().as_uri() + "?" + q, wait_until="networkidle")

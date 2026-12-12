@@ -15,6 +15,7 @@ CM.defineStyle('drawn', {
   swap: { blur: 0, dy: 10, scale: 0.08, w: 20 },
   timeStep: 1 / 24,
   boil: 8,
+  clip: { look: 'print', css: { boxShadow: '0 0 0 3px var(--line)' } },
   css: `
     #bg { background-color: #F6F0E1; }
     #cam { filter: url(#cm-pencil); }
