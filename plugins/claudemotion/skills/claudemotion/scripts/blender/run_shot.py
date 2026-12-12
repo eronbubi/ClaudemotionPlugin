@@ -2,6 +2,7 @@
 the frame sequence, or saves a .blend. Settings come from CMB_* environment variables."""
 import os
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
@@ -15,8 +16,11 @@ os.makedirs(out, exist_ok=True)
 sys.path.insert(0, os.path.dirname(os.path.abspath(shot)))
 code = open(shot, encoding="utf-8").read()
 glb = {"__name__": "__shot__", "__file__": os.path.abspath(shot), "B": cmb, "cmb": cmb}
+t0 = time.time()
 exec(compile(code, shot, "exec"), glb)
+t1 = time.time()
 cmb.finish()
+print(f"CMB built scene in {t1 - t0:.1f} s, finish {time.time() - t1:.1f} s", flush=True)
 sc = bpy.context.scene
 if os.environ.get("CMB_ENGINE"):
     cmb.set_engine(os.environ["CMB_ENGINE"], int(os.environ.get("CMB_SAMPLES", "96")))
@@ -30,8 +34,9 @@ elif mode == "still":
     for t in [float(x) for x in os.environ.get("CMB_AT", "0").split()]:
         sc.frame_set(cmb.f(t))
         sc.render.filepath = os.path.join(out, f"s{t:06.2f}.jpg")
+        ts = time.time()
         bpy.ops.render.render(write_still=True)
-        print("CMB still", sc.render.filepath, flush=True)
+        print(f"CMB still {sc.render.filepath} ({time.time() - ts:.1f} s)", flush=True)
 else:
     a, b = os.environ.get("CMB_FRAMES", f"{sc.frame_start}-{sc.frame_end}").split("-")
     sc.frame_start, sc.frame_end = int(a), int(b)

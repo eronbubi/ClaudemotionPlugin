@@ -28,13 +28,15 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 def probe(path):
-    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,avg_frame_rate:format=duration",
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,avg_frame_rate,duration:format=duration",
                           "-of", "json", str(path)], capture_output=True, text=True, check=True).stdout
     j = json.loads(out)
     v = next(s for s in j["streams"] if s["codec_type"] == "video")
     n, d = v.get("avg_frame_rate", "30/1").split("/")
     fps = float(n) / float(d) if float(d) else 30.0
-    return {"w": int(v["width"]), "h": int(v["height"]), "fps": round(fps, 3), "duration": float(j["format"]["duration"]),
+    # the picture can end before the sound: use the video stream's own length when known
+    dur = float(v.get("duration") or j["format"]["duration"])
+    return {"w": int(v["width"]), "h": int(v["height"]), "fps": round(fps, 3), "duration": dur,
             "audio": any(s["codec_type"] == "audio" for s in j["streams"])}
 
 
@@ -70,11 +72,14 @@ def cuts(path, threshold, fps):
 
 
 def grab(path, t, w=None):
-    vf = ["-vf", f"scale={w}:-2"] if w else []
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{max(0, t):.3f}", "-i", str(path), "-frames:v", "1", *vf, "-f", "image2pipe", "-c:v", "png", "-"],
-                         capture_output=True, check=True).stdout
     from io import BytesIO
-    return Image.open(BytesIO(raw)).convert("RGB")
+    vf = ["-vf", f"scale={w}:-2"] if w else []
+    for back in (0, 0.1, 0.25, 0.5, 1.0):   # near the end a seek can land past the last frame
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{max(0, t - back):.3f}", "-i", str(path), "-frames:v", "1", *vf, "-f", "image2pipe", "-c:v", "png", "-"],
+                             capture_output=True, check=True).stdout
+        if raw:
+            return Image.open(BytesIO(raw)).convert("RGB")
+    raise RuntimeError(f"no frame at {t:.2f} s in {path}")
 
 
 def shift(a, b):

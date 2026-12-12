@@ -14,7 +14,7 @@ Never copied: the reference's footage or frames, its logos and brand names, its 
 2. **Analyze the reference**:
    `python <skill>/scripts/remake.py analyze <reference.mp4>`
    It finds every cut (also in motion graphics with one background color), keyframes every 0.5 s, contact strips, colors and the camera motion per shot, and extracts the sound. Look at `remake/overview.jpg` and every `remake/strips/sNN.jpg`. For a fast or tricky moment (a transition, a whip, a morph) look frame by frame: `remake.py frames <t0> <t1> --every 0.05`.
-   Analyze the sound too: `python <skill>/scripts/analyze.py remake/audio.wav remake` gives tempo and beats; check whether the cuts sit on beats.
+   Analyze the sound too: `python <skill>/scripts/analyze.py remake/audio.wav remake/beats.json` gives tempo and beats; check whether the cuts sit on beats.
 3. **Write the shot list** from what you saw, and show it as a table:
    `# | time | length | what we see (reference) | camera | text | transition | our version (product, words) | engine`
    Fill `notes` and `remake` per shot in `remake/ref.json` as well. Mark every shot whose content the user must supply (screen UI, a fact, a feature name).
