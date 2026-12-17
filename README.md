@@ -51,7 +51,7 @@ Same page, same timeline - completely different looks. Switch with one parameter
     <td align="center"><img src="docs/assets/style-ascii.gif" alt="ascii style" width="100%"><br><b>ascii</b><br><sub>two colors, 70 characters · pictures and 3D printed as text</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/assets/style-science.gif" alt="Super Science edit style" width="100%"><br><b>science · edit</b><br><sub>cuts on your Edit Aura arrows · glowing science on black</sub></td>
+    <td align="center"><img src="docs/assets/style-science.gif" alt="Super Science edit style" width="100%"><br><b>science · edit</b><br><sub>changes on your Edit Aura arrows: glides, white dips, a lens · glowing science on black</sub></td>
     <td align="center"><img src="docs/assets/style-science-serious.gif" alt="Super Science serious style" width="100%"><br><b>science · serious</b><br><sub>long-form explainer · voice or subtitles</sub></td>
   </tr>
 </table>
@@ -177,7 +177,7 @@ A small history (`~/.claudemotion/history.json`) remembers the last videos, so t
 | **neon** | light tubes over a dark grid | tubes stutter on with every state | Outfit | glitch · impact · shimmer |
 | **blueprint** | drafting grid, thin lines, hatching, live dimensions | precise, plotted from left to right | IBM Plex Mono | scribble · detent · tap |
 | **ascii** | ASCII art in two terminal colors, 70 characters | 30 steps a second, characters spin into place | JetBrains Mono | key · type · glitch |
-| **science** | glowing science diagrams on pure black, color only for meaning | zoom punches, white flash on the drop, a magnifying lens | Geist + Silkscreen | snap · swish · slam · impact |
+| **science** | glowing science diagrams on pure black, color only for meaning | camera glides, dips to white, a magnifying lens, pull-backs | Geist + Silkscreen | snap · swish · slam · impact |
 
 pixel, paper, terminal, neon, blueprint and ascii come with several palettes (`?palette=gameboy`, `?palette=amber` …).
 
@@ -203,7 +203,7 @@ Pages use CSS variables (`--ink`, `--accent`, `--surface` …), so one page rend
 | `/claudemotion:edit <clips> <idea>` | Cuts your own footage and finishes it with motion graphics, captions and sound. |
 | `/claudemotion:chess <PGN>` | Turns a chess game into a video: Stockfish ratings, badges, trails, win chances, commentary. |
 | `/claudemotion:publish [video]` | Publishes a finished video on YouTube through YouTube Studio in the built-in browser - after asking visibility, title and description. |
-| `/claudemotion:science [edit <package> \| serious] [topic]` | Super Science: an Edit Aura package becomes a 9:16 beat edit of glowing science scenes; or a long 16:9 explainer with a Qwen3-TTS voice or subtitles. |
+| `/claudemotion:science [edit <package> \| serious] [topic]` | Super Science: an Edit Aura package becomes a 9:16 beat edit of glowing science scenes, invented new for every topic; or a long 16:9 explainer with a Qwen3-TTS voice or subtitles. |
 | `/claudemotion:styles [name]` | Shows the eleven styles or sets the project's default. |
 
 Folders with a `claudemotion.json` load the video-session rules automatically at session start.
@@ -241,7 +241,7 @@ plugins/claudemotion/
     │   ├── clips.html        researched clips inside motion graphics
     │   ├── engine/pixelkit.js  pixel font, sprites, dithering, pixel swarm
     │   ├── engine/asciikit.js  ASCII art: words, pictures, 3D solids, landscapes
-    │   ├── engine/sciencekit.js  Super Science: scene library, lens, flashes, zoom punches
+    │   ├── engine/sciencekit.js  Super Science: scene library, camera glides, white dips, lens, pull-backs
     │   ├── science.html      Super Science page (edit and serious)
     │   ├── engine/styles/    standard · drawn · glass · funny · pixel · paper · terminal · neon · blueprint · ascii · science
     │   ├── demo.html         a complete example page

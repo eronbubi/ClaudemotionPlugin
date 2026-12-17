@@ -32,7 +32,12 @@
 - **ASCII in many shades is not ASCII.** The first version tinted the characters from dark green to white with a glow; the user asked for terminal colors only. Two colors, density does the rest.
 
 ## Super Science
-- **Every Edit Aura transition arrow says "zoom".** The app sets it by default, so a zoom-through on every arrow made the whole edit look smeared. `science.py aura` turns most of them into hard zoom punches and keeps a real zoom-through for every fourth.
+- **A cut on every arrow is not the reference.** The user wanted the smooth changes of the reference video. Frame by frame it has one change per beat but only three hard cuts in seven seconds: the camera glides inside a scene, the picture burns out to white, a lens grows out of the middle, a scene shrinks into the next one. `science.py aura` now groups arrows into chapters and uses glides, dips, the lens and pull-backs; hard cuts only where an arrow asks for one.
+- **Every Edit Aura transition arrow says "zoom".** The app sets it by default, so it is read as "a change here", not as a zoom-through.
+- **The same atom field again and again.** The first planner cycled through a fixed chain of 10 kit scenes, so a 20 s edit showed lattice, spin, Ising and magnet twice, identical. The user wants endless variety fitted to the topic: every chapter gets a scene written for the video (`science/scenes.js`); the kit only provides building blocks and seeded placeholders.
+- **"problem:" and "solution:" are not part of the style.** They were the reference video's content (and the first test copied them). Labels and floating letters are written for each video, or left out.
+- **A glide that named another scene** started a new run instead of continuing. A glide now always continues the scene before it.
+- **An empty lens.** The next scene inside the lens was drawn at its time 0, before it had built up; scenes that come in with a transition now start with a short pre-roll.
 - **Scenes drawn for 16:9 were tiny in 9:16.** Framed scenes declare their size in `CM.science.boxes` and the player zooms them to fill the frame; wide scenes (matrix, network, a spin pair) turn upright in tall frames.
 - **Re-planning an unpacked package** copied files onto themselves and crashed; `science.py aura science ...` now skips the copy.
 - **Subtitles over the scene:** with subtitles the player keeps framed scenes in the upper 80 % of the frame.

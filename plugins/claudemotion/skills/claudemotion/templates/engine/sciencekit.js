@@ -91,6 +91,54 @@
   }
   Object.assign(SC, { glow, line, ring, dot, arrow, pixel, label, dipole, rgba, sprite });
 
+  /* ---------- building blocks for new scenes ----------
+     Every video gets its own scenes, written for its topic in science/scenes.js and registered with
+     CM.science.scene(name, draw, { box, spots }). These helpers keep them in the look. */
+  /* a deterministic random generator: const R = SC.rng(seed); R() in [0, 1), R.range(a, b), R.pick(list) */
+  SC.rng = seed => { let x = (Math.floor(seed * 9973) ^ 0x9E3779B9) >>> 0; const f = () => { x = (x + 0x6D2B79F5) >>> 0; let t = x; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    f.range = (a, b) => a + (b - a) * f(); f.pick = l => l[Math.floor(f() * l.length)]; f.sign = () => (f() < 0.5 ? -1 : 1); return f; };
+  /* 3D: rotate a point around y (ry) then x (rx) and project it; returns [x, y, scale, depth] */
+  SC.proj = (x, y, z, ry = 0, rx = 0, f = 1600) => {
+    const cy = Math.cos(ry), sy = Math.sin(ry), x1 = x * cy + z * sy, z1 = -x * sy + z * cy, cx = Math.cos(rx), sx = Math.sin(rx), y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx, k = f / (f + z2);
+    return [x1 * k, y2 * k, k, z2];
+  };
+  /* iron-filing look for any vector field fn(x, y) -> [vx, vy]: short dashes along the field,
+     brighter where it is strong; align 0..1 turns them from random into the field */
+  SC.filings = (g, F, fn, o = {}) => {
+    const sp = o.spacing || 26, len = o.len || 13, col = o.col || C.ink, al = o.align ?? 1, R = SC.rng(o.seed || 1);
+    for (let y = -Math.ceil(F.hh / sp) * sp; y <= F.hh; y += sp) for (let x = -Math.ceil(F.hw / sp) * sp; x <= F.hw; x += sp) {
+      const jx = x + (R() - 0.5) * sp * 0.8, jy = y + (R() - 0.5) * sp * 0.8, [vx, vy] = fn(jx, jy), m = Math.hypot(vx, vy); if (!(m > 1e-9)) continue;
+      const an = mix(R() * Math.PI * 2, Math.atan2(vy, vx), al), a = c01((o.gain || 1) * (Math.log10(m) + (o.floor ?? 6)) / 3) * (o.alpha ?? 0.85);
+      if (a < 0.03) continue; const dx = Math.cos(an) * len / 2, dy = Math.sin(an) * len / 2; line(g, jx - dx, jy - dy, jx + dx, jy + dy, col, o.w || 2.4, a);
+    }
+  };
+  /* a field line: follows fn from (x, y) for n steps of h; prog 0..1 draws it on */
+  SC.streamline = (g, fn, x, y, o = {}) => {
+    const n = o.n || 120, h = o.h || 8, pts = [[x, y]]; for (let i = 0; i < n; i++) { const [vx, vy] = fn(x, y), m = Math.hypot(vx, vy) || 1; x += vx / m * h * (o.dir || 1); y += vy / m * h * (o.dir || 1); pts.push([x, y]); }
+    SC.trail(g, pts.slice(0, Math.max(2, Math.floor(pts.length * (o.prog ?? 1)))), o.col || C.ink, o.w || 2.5, o.alpha ?? 0.7, o.dash, o.off); return pts;
+  };
+  /* a polyline; fade: older points fainter */
+  SC.trail = (g, pts, col, w = 3, a = 1, dash, off = 0, fade = false) => {
+    if (pts.length < 2 || a <= 0.004) return; g.save(); g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'round'; if (dash) { g.setLineDash(dash); g.lineDashOffset = off; }
+    if (!fade) { g.strokeStyle = rgba(col, a); g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
+    else for (let i = 1; i < pts.length; i++) { g.strokeStyle = rgba(col, a * i / pts.length); g.beginPath(); g.moveTo(...pts[i - 1]); g.lineTo(...pts[i]); g.stroke(); }
+    g.restore();
+  };
+  /* a function plot fn(x) on [x0, x1] mapped to a w x h box at (cx, cy); prog draws it on; returns the head */
+  SC.plot = (g, fn, o = {}) => {
+    const { x0 = 0, x1 = 1, y0 = 0, y1 = 1, w = 700, h = 400, cx = 0, cy = 0, prog = 1, col = C.up, axes = true } = o, X = v => cx - w / 2 + (v - x0) / (x1 - x0) * w, Y = v => cy + h / 2 - (v - y0) / (y1 - y0) * h;
+    if (axes) { line(g, cx - w / 2, cy + h / 2, cx + w / 2 + 20, cy + h / 2, C.mut, 2.5, 0.8); line(g, cx - w / 2, cy + h / 2, cx - w / 2, cy - h / 2 - 20, C.mut, 2.5, 0.8); }
+    const pts = []; const n = 160; for (let i = 0; i <= n * c01(prog); i++) { const v = x0 + (x1 - x0) * i / n; pts.push([X(v), Y(fn(v))]); }
+    SC.trail(g, pts, col, o.lw || 4, 1); const hd = pts[pts.length - 1]; if (hd && o.head !== false) { glow(g, hd[0], hd[1], 60, col, 0.9); dot(g, hd[0], hd[1], 8, C.ink); } return hd;
+  };
+  /* nodes [[x, y], ...] and edges [[i, j, weight], ...]: cyan for positive, red for negative weights; e builds it up */
+  SC.graph = (g, nodes, edges, o = {}) => {
+    const e = o.e ?? 1; for (const [i, j, w] of edges) { const p = nodes[i], q = nodes[j], sh = c01(e * 1.5 - (i + j) / (2 * nodes.length)); line(g, p[0], p[1], mix(p[0], q[0], sh), mix(p[1], q[1], sh), w >= 0 ? C.pos : C.neg, o.w || 3, Math.min(1, 0.25 + Math.abs(w)) * (o.alpha ?? 0.85), o.glow ?? 0.6); }
+    nodes.forEach(([x, y], i) => ring(g, x, y, o.r || 22, C.ink, o.rw || 5, e, o.fill ? o.fill(i) : 0));
+  };
+  /* register a scene; box: (args, tall) => [w, h] units it needs (zoomed to fill), spots: (args, tall) => [[x, y, zoom], ...] */
+  SC.scene = (name, draw, o = {}) => { SN[name] = draw; if (o.box) SC.boxes[name] = o.box; if (o.spots) SC.spots[name] = o.spots; };
+
   /* an atom: nucleus and dotted shells */
   function atom(g, x, y, s, t, a = 1, seed = 0) {
     glow(g, x, y, 95 * s, C.nuc, 0.5 * a); dot(g, x, y, 13 * s, C.nuc, a); dot(g, x, y, 5.5 * s, C.ink, a); glow(g, x, y, 30 * s, C.ink, 0.7 * a);
@@ -104,9 +152,11 @@
 
   /* a crystal lattice of atoms, optionally with spins */
   SN.lattice = F => {
-    const { g, t, a } = F, sp = a.spacing || 260, ox = (t * 14) % sp, oy = (t * 6) % sp, nx = Math.ceil(F.hw / sp) + 1, ny = Math.ceil(F.hh / sp) + 1;
+    const { g, t, a } = F, R = SC.rng(F.seed), kind = a.v || R.pick(['hex', 'square', 'depth']), sp = a.spacing || R.range(220, 300), dir = R.range(0, 6.28), sx = Math.cos(dir) * 16, sy = Math.sin(dir) * 16;
+    if (kind === 'depth') { for (const [z, al] of [[0.55, 0.35], [1, 0.8]]) { g.save(); g.scale(z, z); SN.lattice({ ...F, hw: F.hw / z, hh: F.hh / z, t: t * z, seed: F.seed + 1, a: { ...a, v: 'hex', spacing: sp } }); g.restore(); if (z < 1) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(-F.hw, -F.hh, F.hw * 2, F.hh * 2); } } return; }
+    const ox = ((t * sx) % sp + sp) % sp, oy = ((t * sy) % sp + sp) % sp, nx = Math.ceil(F.hw / sp) + 1, ny = Math.ceil(F.hh / sp) + 1;
     for (let i = -nx; i <= nx; i++) for (let j = -ny; j <= ny; j++) {
-      const x = i * sp + ox - sp / 2 * (j & 1), y = j * sp * 0.92 + oy, d = Math.hypot(x, y), e = io((F.t * 2.2 - d / 700));
+      const x = i * sp + ox - (kind === 'hex' ? sp / 2 * (j & 1) : 0), y = j * sp * (kind === 'hex' ? 0.92 : 1) + oy, d = Math.hypot(x, y), e = io((F.t * 2.2 - d / 700));
       atom(g, x, y, d < 160 && a.focus ? 1.5 : 1.05, t, e * (d < 160 && a.focus ? 1 : 0.8), i * 3 + j);
       if (a.spins) { const up = rand(i * 31 + j, 5) > 0.5; arrow(g, x, y + (up ? 28 : -28), 56, up ? -Math.PI / 2 : Math.PI / 2, up ? C.up : C.down, 16, e * 0.9); }
     }
@@ -150,10 +200,10 @@
   };
   /* an artificial neuron as a fully connected ring (a Hopfield-style network) */
   SN.neuron = F => {
-    const { g, t, a } = F, n = a.n || 8, R = a.r || 300, e = ap(F, 0.6), step = Math.floor(F.k / (F.beat || 0.5));
+    const { g, t, a } = F, n = a.n || 6 + Math.floor(SC.rng(F.seed)() * 5), R = a.r || 300, e = ap(F, 0.6), step = Math.floor(F.k / (F.beat || 0.5)), sd = F.seed * 31;
     const P = [...Array(n)].map((_, i) => [Math.cos(i / n * Math.PI * 2 - Math.PI / 2 + Math.PI / n) * R, Math.sin(i / n * Math.PI * 2 - Math.PI / 2 + Math.PI / n) * R]);
     g.save(); g.setLineDash([6, 8]); for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { g.strokeStyle = rgba(C.ink, 0.22 * e); g.lineWidth = 1.6; g.beginPath(); g.moveTo(P[i][0] * 0.98, P[i][1] * 0.98); g.lineTo(P[j][0] * 0.98, P[j][1] * 0.98); g.stroke(); } g.restore();
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (rand(i * 17 + j, 4) < 0.45) continue; const pos = rand(i * 7 + j * 3, 1) > 0.5, lit = rand(i + j * 5 + step, 8) > 0.6 ? 1 : 0.55, q = c01(e * 1.6 - (i + j) / (2 * n));
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (rand(i * 17 + j + sd, 4) < 0.45) continue; const pos = rand(i * 7 + j * 3 + sd, 1) > 0.5, lit = rand(i + j * 5 + step, 8) > 0.6 ? 1 : 0.55, q = c01(e * 1.6 - (i + j) / (2 * n));
       line(g, P[i][0], P[i][1], mix(P[i][0], P[j][0], q), mix(P[i][1], P[j][1], q), pos ? C.pos : C.neg, 4, 0.75 * lit, 1); }
     for (let i = 0; i < n; i++) { const on = rand(i * 13 + step, 9) > 0.5; ring(g, P[i][0], P[i][1], 34, C.ink, 6, e, on ? 1 : 0); }
     if (a.caption) pixel(g, a.caption, 0, R + 150, 36, C.mut, 'center', e * 0.8);
@@ -162,8 +212,10 @@
   SN.weight = F => {
     const { g, t, a } = F, all = a.values || ['+1', '0', '-1'], vals = all.slice(0, Math.max(1, Math.min(all.length, Math.floor(F.d / 0.42)))), i = Math.min(vals.length - 1, Math.floor(t / (F.d / vals.length))), v = vals[i], ti = t - i * F.d / vals.length;
     for (let j = 0; j < 7; j++) { const x = (rand(j, 2) - 0.5) * 1400, y = (rand(j, 3) - 0.5) * 1000; ring(g, x, y, 34, C.dim, 4, 0.6); if (j) line(g, x, y, (rand(j - 1, 2) - 0.5) * 1400, (rand(j - 1, 3) - 0.5) * 1000, j % 2 ? C.pos : C.neg, 2, 0.18); }
-    const A = [[-240, -200], [-80, -300], [-260, 240]][i % 3], B = [[240, 200], [-240, 280], [260, -200]][i % 3], e = io(ti / 0.18);
+    const POSE = [[[-240, -200], [240, 200]], [[-80, -300], [-240, 280]], [[-260, 240], [260, -200]]], g2 = i ? ioq(ti / 0.34) : 1, P0 = POSE[Math.max(0, i - 1) % 3], P1 = POSE[i % 3];
+    const A = [mix(P0[0][0], P1[0][0], g2), mix(P0[0][1], P1[0][1], g2)], B = [mix(P0[1][0], P1[1][0], g2), mix(P0[1][1], P1[1][1], g2)], e = io((ti - (i ? 0.16 : 0)) / 0.2);
     const col = v.startsWith('-') ? C.neg : v === '0' ? C.mut : C.pos;
+    if (i && g2 < 1) { const pv = vals[i - 1], pc = pv.startsWith('-') ? C.neg : pv === '0' ? C.mut : C.pos; line(g, A[0], A[1], B[0], B[1], pc, 5, 0.8 * (1 - g2)); pixel(g, pv, (A[0] + B[0]) / 2 + 60, (A[1] + B[1]) / 2 - 40, 64, pc, 'center', 1 - g2); }
     if (v === '0') { g.save(); g.setLineDash([12, 12]); line(g, A[0], A[1], mix(A[0], B[0], e), mix(A[1], B[1], e), C.mut, 4, 0.8); g.restore(); }
     else line(g, A[0], A[1], mix(A[0], B[0], e), mix(A[1], B[1], e), col, 6, 1, 1.2);
     ring(g, A[0], A[1], 46, C.ink, 7, 1, 1); ring(g, B[0], B[1], 42, C.ink, 7, 1, v === '0' ? 0 : 0.15);
@@ -171,11 +223,11 @@
   };
   /* a layered network; signals run through it */
   SN.network = F => {
-    const { g, t, a } = F, Ls = a.layers || [4, 5, 5, 2], span = a.width || 900, gapL = span / (Ls.length - 1), gp = a.gap || 120, e = ap(F, 0.5), wave = (t * 1.25) % 1.6;
+    const { g, t, a } = F, RL = SC.rng(F.seed), Ls = a.layers || [4, ...[...Array(RL.pick([2, 2, 3]))].map(() => RL.pick([4, 5, 6])), RL.pick([2, 3])], span = a.width || 900, gapL = span / (Ls.length - 1), gp = a.gap || 120, e = ap(F, 0.5), wave = (t * 1.25) % 1.6;
     const vert = F.hh > F.hw * 1.2, pt = (l, i, n) => vert ? [(i - (n - 1) / 2) * gp * 1.1, -span / 2 + l * gapL] : [-span / 2 + l * gapL, (i - (n - 1) / 2) * gp];
     const P = Ls.map((n, l) => [...Array(n)].map((_, i) => pt(l, i, n)));
     for (let l = 0; l < Ls.length - 1; l++) for (const [i, p] of P[l].entries()) for (const [j, q] of P[l + 1].entries()) {
-      const pos = rand(l * 97 + i * 13 + j, 6) > 0.5, w = 0.35 + 0.5 * rand(l * 31 + i + j * 7, 2), sh = c01(e * 1.6 - l * 0.25);
+      const pos = rand(l * 97 + i * 13 + j + F.seed * 17, 6) > 0.5, w = 0.35 + 0.5 * rand(l * 31 + i + j * 7 + F.seed * 5, 2), sh = c01(e * 1.6 - l * 0.25);
       line(g, p[0], p[1], mix(p[0], q[0], sh), mix(p[1], q[1], sh), pos ? C.pos : C.neg, 2.4, w * 0.8);
       const ph = wave - l * 0.32; if (ph > 0 && ph < 0.32) { const u = ph / 0.32; glow(g, mix(p[0], q[0], u), mix(p[1], q[1], u), 18, pos ? C.pos : C.neg, w); }
       if (a.weights && l === 1 && j === i) pixel(g, ((pos ? 1 : -1) * w).toFixed(2), mix(p[0], q[0], 0.3), mix(p[1], q[1], 0.3) - 10, 18, C.mut, 'center', e * 0.8);
@@ -272,60 +324,104 @@
   /* the size a framed scene needs, in units; full-frame scenes have none */
   const BOX = (SC.boxes = {
     spin: (a, tall) => a.pair ? (tall ? [640, 1420] : [1150, 760]) : [620, 760], magnet: a => a.poles ? [1300, 1000] : [1000, 1000], neuron: () => [760, 900], weight: () => [760, 760],
-    network: (a, tall) => tall ? [Math.max(...(a.layers || [4, 5, 5, 2])) * (a.gap || 120) * 1.1 + 80, (a.width || 900) + (a.letters ? 560 : 220)] : [(a.width || 900) + (a.letters ? 640 : 260), Math.max(...(a.layers || [4, 5, 5, 2])) * (a.gap || 120) + 60], orbit: () => [820, 820], loss: () => [1080, 760],
+    network: (a, tall) => tall ? [Math.max(...(a.layers || [4, 6, 6, 3])) * (a.gap || 120) * 1.1 + 80, (a.width || 900) + (a.letters ? 560 : 220)] : [(a.width || 900) + (a.letters ? 640 : 260), Math.max(...(a.layers || [4, 6, 6, 3])) * (a.gap || 120) + 60], orbit: () => [820, 820], loss: () => [1080, 760],
     matrix: (a, tall) => tall ? [(a.n || 4) * 62 + 80, ((a.n || 4) * 62 + 110) * 3] : [(a.n || 4) * 62 * 3 + 520, (a.n || 4) * 62 + 60], particles: a => [(a.box || 380) * 2 + 80, (a.box || 380) * 2 + 80],
   });
   SC.names = Object.keys(SN);
 
-  /* ---------- the player ---------- */
+  /* points of interest per scene, [x, y, zoom]: a run of 'glide' shots moves the camera from one to the next */
+  const SPOTS = (SC.spots = {
+    lattice: () => [[0, 0, 1], [0, 0, 1.9], [260, 0, 1.7], [130, 240, 1.7]],
+    orbit: () => [[0, 0, 1], [0, 0, 1.7], [220, 0, 1.4]],
+    spin: (a, tall) => a.pair ? (tall ? [[0, -330, 1.45], [0, 0, 1], [0, 330, 1.45]] : [[-280, 0, 1.5], [0, 0, 1], [280, 0, 1.5]]) : [[0, 0, 1], [0, -60, 1.45]],
+    ising: () => [[0, 0, 1.45], [0, 0, 1.05], [0, 0, 0.72]],
+    magnet: () => [[0, 0, 1.35], [0, 0, 1], [0, -160, 1.3]],
+    neuron: a => { const R = a.r || 300, n = a.n || 8, P = i => [Math.cos(i / n * Math.PI * 2 - Math.PI / 2 + Math.PI / n) * R, Math.sin(i / n * Math.PI * 2 - Math.PI / 2 + Math.PI / n) * R]; return [[0, 0, 1], [...P(0), 2.1], [...P(3), 2.1], [0, 0, 0.92]]; },
+    network: (a, tall) => tall ? [[0, 0, 1], [-60, -300, 1.8], [60, 0, 1.8], [0, 300, 1.6]] : [[0, 0, 1], [-300, -60, 1.8], [0, 60, 1.8], [300, 0, 1.6]],
+    loss: () => [[0, 0, 1], [60, 30, 1.8], [0, 0, 0.92]],
+    matrix: (a, tall) => tall ? [[0, 0, 1], [0, -260, 1.5], [0, 260, 1.5]] : [[0, 0, 1], [-200, 0, 1.4], [260, 0, 1.4]],
+    particles: () => [[0, 0, 1], [0, 0, 1.7]], wave: () => [[0, 0, 1], [-200, 0, 1.6], [200, 0, 1.6]],
+    flood: () => [[0, 0, 1], [0, 0, 0.82]], formula: () => [[0, 0, 1], [0, 0, 1.35]],
+  });
+
+  /* ---------- the player ----------
+     Transitions (shot.trans), after a frame-by-frame look at the reference: most beats are not cuts.
+       glide  same scene, the camera glides to its next point of interest (SC.spots) in about 0.4 s; the scene keeps running
+       dip    the old shot burns out to white in 0.11 s, the new one appears out of the white (0.06 s decay); also 'flash'
+       lens   a magnifier appears in the middle with the next scene inside and grows past the frame in 0.16 s, before the beat
+       pull   the new scene starts close up and pulls back (0.55 s), as if the old picture was a detail of it
+       zoom   zoom through the old shot into the new one (0.24 s)
+       punch  the new shot lands slightly too big (0.3 s)
+       cut    a hard cut */
   SC.player = function (plan, canvas) {
-    const W = canvas.width, H = canvas.height, g = canvas.getContext('2d', { alpha: false }), u0 = Math.min(W, H) / 1000;
+    const W = canvas.width, H = canvas.height, g = canvas.getContext('2d', { alpha: false }), u0 = Math.min(W, H) / 1000, tall = H > W * 1.2;
     const shots = plan.shots.slice().sort((p, q) => p.t - q.t), dur = plan.dur;
     let lab = null; shots.forEach((s, i) => { s.end = i + 1 < shots.length ? shots[i + 1].t : dur; if (s.label === undefined) s.label = lab; lab = s.label; });
+    /* a glide always continues the scene before it (its own scene field is ignored) */
+    shots.forEach((s, i) => { const p = shots[i - 1]; if (p && s.trans === 'glide') { s.run = p.run; s.step = p.step + 1; s.scene = p.scene; } else { s.run = i; s.step = 0; } });
+    shots.forEach(s => { shots[s.run].runEnd = s.end; });
     const beats = plan.beats || [], spb = plan.beat || 0;
     const lastBeat = k => { let lo = 0, hi = beats.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (beats[m] <= k) { r = m; lo = m + 1; } else hi = m - 1; } return r < 0 ? -9 : beats[r]; };
     const at = k => { let i = 0; while (i + 1 < shots.length && shots[i + 1].t <= k) i++; return i; };
     const edit = plan.mode !== 'serious';
+    const DIP = 0.11, LENS = 0.16, PULL = 0.55, ZOOM = 0.24, GLIDE = 0.42;
 
+    function spot(s, j) {
+      const r = shots[s.run], sh = shots[s.run + j];
+      if (sh && sh.run === s.run && (sh.focus || sh.zoom)) return [(sh.focus || [0, 0])[0], (sh.focus || [0, 0])[1], sh.zoom || 1];
+      const L = SPOTS[r.scene] ? SPOTS[r.scene](r.args || {}, tall) : [[0, 0, 1]];
+      return L[j % L.length];
+    }
+    function camera(s, k) {
+      const c1 = spot(s, s.step); if (!s.step) return c1;
+      const c0 = spot(s, s.step - 1), e = ioq((k - s.t) / Math.min(GLIDE, 0.85 * (s.end - s.t)));
+      return [mix(c0[0], c1[0], e), mix(c0[1], c1[1], e), c0[2] * Math.pow(c1[2] / c0[2], e)];
+    }
     function scene(s, k, zoomExtra = 1) {
-      const tt = (k - s.t) * (s.speed || 1), d = (s.end - s.t) * (s.speed || 1), push = s.push ?? (edit ? 0.1 : 0.06);
-      const sb = plan.subs ? 1 : 0, hw0 = W / u0 / 2, hh0 = H / u0 / 2 * (1 - 0.2 * sb), bx = BOX[s.scene] && BOX[s.scene](s.args || {}, hh0 > hw0 * 1.2), fit = bx ? Math.max(0.55, Math.min(1.9, Math.min(hw0 * 2 / bx[0], hh0 * 2 / bx[1]) * 0.94)) : 1;
-      const z = fit * (1 + push * io(tt / Math.max(0.5, d)) * (s.pull ? -0.6 : 1)) * zoomExtra * (s.zoom || 1) * (1 + (edit ? 0.035 * hit(k - lastBeat(k), 0.12) : 0));
-      g.save(); g.translate(W / 2, H / 2 - (bx ? H * 0.08 * sb : 0)); g.rotate((s.tilt || 0) * io(tt / Math.max(0.5, d))); g.scale(u0 * z, u0 * z); if (s.focus) g.translate(-s.focus[0] * io(tt / d), -s.focus[1] * io(tt / d));
-      const F = { g, t: Math.max(0, tt), d, k, a: s.args || {}, hw: W / u0 / z / 2, hh: H / u0 / z / 2, beat: spb, pulse: hit(k - lastBeat(k), 0.12) };
-      g.lineCap = 'butt'; g.lineJoin = 'miter'; g.setLineDash([]); (SN[s.scene] || SN.lattice)(F); g.restore();
+      /* a scene that comes in with a transition is already built (as in the reference); a cut or the first shot builds up */
+      const r = shots[s.run], sp = r.speed || 1, pre = r.pre ?? (r.trans === 'dip' || r.trans === 'flash' ? 0.3 : ['lens', 'zoom', 'pull', 'glide'].includes(r.trans) ? 0.5 : 0), tt = (k - r.t) * sp + pre, d = (r.runEnd - r.t) * sp + pre, push = r.push ?? (edit ? 0.08 : 0.06), args = r.args || {};
+      const sb = plan.subs ? 1 : 0, hw0 = W / u0 / 2, hh0 = H / u0 / 2 * (1 - 0.2 * sb), bx = BOX[r.scene] && BOX[r.scene](args, hh0 > hw0 * 1.2), fit = bx ? Math.max(0.55, Math.min(1.9, Math.min(hw0 * 2 / bx[0], hh0 * 2 / bx[1]) * 0.94)) : 1;
+      const c = camera(s, k), z = fit * c[2] * (1 + push * io(tt / Math.max(0.5, d)) * (r.pull ? -0.6 : 1)) * zoomExtra * (1 + (edit ? 0.022 * hit(k - lastBeat(k), 0.12) : 0));
+      g.save(); g.translate(W / 2, H / 2 - (bx ? H * 0.08 * sb : 0)); g.rotate((r.tilt || 0) * io(tt / Math.max(0.5, d))); g.scale(u0 * z, u0 * z); g.translate(-c[0], -c[1]);
+      const F = { g, seed: args.seed ?? (s.run * 7.31 + (plan.seed || 0) * 13.7), t: Math.max(0, tt), d, k, a: args, hw: W / u0 / z / 2, hh: H / u0 / z / 2, beat: spb, pulse: hit(k - lastBeat(k), 0.12) };
+      g.lineCap = 'butt'; g.lineJoin = 'miter'; g.setLineDash([]); (SN[r.scene] || SN.lattice)(F); g.restore();
     }
     function frameOf(i, k, zoomExtra) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); scene(shots[i], k, zoomExtra); }
-    const LENS = 0.5, GROW = 0.32, ZOOM = 0.24;
+    const isDip = s => s && (s.trans === 'dip' || s.trans === 'flash');
 
     function draw(k) {
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       const i = at(k), s = shots[i], n = shots[i + 1], x = k - s.t;
-      /* camera shake on drops */
-      let sx = 0, sy = 0; const sh = (s.drop || (s.fx || []).includes('shake')) ? hit(x, 0.18) * (s.drop ? 26 : 14) : 0; if (sh) { sx = Math.sin(x * 83) * sh; sy = Math.cos(x * 61) * sh * 0.8; }
+      /* a short shake on drops */
+      let sx = 0, sy = 0; const sh = (s.drop || (s.fx || []).includes('shake')) ? hit(x, 0.16) * (s.drop ? 16 : 10) : 0; if (sh) { sx = Math.sin(x * 83) * sh; sy = Math.sin(x * 61 + 1) * sh * 0.8; }
       g.save(); g.translate(sx, sy);
       if (s.trans === 'zoom' && i > 0 && x < ZOOM) {        /* zoom through the old shot into the new one */
         const e = ioq(x / ZOOM); frameOf(i - 1, k, 1 + 3.5 * e); g.fillStyle = `rgba(0,0,0,${0.7 * e})`; g.fillRect(0, 0, W, H); g.globalAlpha = e; scene(s, k, 0.55 + 0.45 * e); g.globalAlpha = 1;
-      } else if (s.trans === 'lens' && i > 0 && x < GROW) {  /* the lens grows until the new shot fills the frame */
-        frameOf(i - 1, k); const e = ioq(x / GROW), R = mix(Math.min(W, H) * 0.24, Math.hypot(W, H) * 0.6, e);
-        g.save(); g.beginPath(); g.arc(W / 2, H / 2, R, 0, 7); g.clip(); g.fillStyle = C.bg; g.fillRect(0, 0, W, H); scene(s, k, mix(1.7, 1, e)); g.restore(); lens(W / 2, H / 2, R, 1 - e);
-      } else if (s.trans === 'punch' && i > 0 && x < 0.3) frameOf(i, k, 1 + 0.32 * (1 - oute(x / 0.3)));
+      } else if (s.trans === 'pull' && i > 0 && x < PULL) frameOf(i, k, mix(2.7, 1, 1 - Math.pow(1 - x / PULL, 3)));
+      else if (s.trans === 'punch' && i > 0 && x < 0.3) frameOf(i, k, 1 + 0.32 * (1 - oute(x / 0.3)));
       else frameOf(i, k);
-      if (n && n.trans === 'lens' && n.t - k < LENS) {     /* the lens arrives over the old shot, the next one inside */
-        const e = ioq(1 - (n.t - k) / LENS), R = Math.min(W, H) * 0.24, cx = mix(W * 0.85, W / 2, e), cy = mix(H * 0.85, H / 2, e);
-        g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); g.fillStyle = C.bg; g.fillRect(0, 0, W, H); g.translate(cx - W / 2, cy - H / 2); scene({ ...n, t: n.t - LENS }, k, 1.7); g.restore(); lens(cx, cy, R, 1);
+      if (n && n.trans === 'lens' && n.t - k < LENS) {     /* the lens opens in the middle, the next scene inside, and grows past the frame */
+        const e = c01(1 - (n.t - k) / LENS), R = mix(Math.min(W, H) * 0.17, Math.hypot(W, H) * 0.62, Math.pow(e, 2.2));
+        g.save(); g.beginPath(); g.arc(W / 2, H / 2, R, 0, 7); g.clip(); g.fillStyle = C.bg; g.fillRect(0, 0, W, H); scene(n, k, mix(1.8, 1, e)); g.fillStyle = `rgba(255,255,255,${0.22 * (1 - e)})`; g.fillRect(0, 0, W, H); g.restore(); lens(W / 2, H / 2, R, 1 - Math.pow(e, 4));
       }
       g.restore();
+      /* floating letters that stay across shots */
+      for (const fl of plan.floaters || []) { const a = io((k - fl.t0) / 0.3) * (1 - io((k - fl.t1 + 0.3) / 0.3)); if (a > 0.01) { g.save(); g.translate(W / 2, H * (plan.labelY ?? 0.5)); g.scale(u0, u0); g.globalAlpha = a; floaters(fl.word, k - fl.t0, fl.size || 46); g.restore(); } }
       /* label and caption */
       const lb = s.label, la = lb ? (n && n.label !== lb ? 1 - io((k - (n.t - 0.08)) / 0.08) : 1) : 0;
       if (lb) { const p = s.label !== (shots[i - 1] || {}).label ? oute(x / 0.25) : 1; g.save(); g.translate(W / 2, H * (s.labelY ?? plan.labelY ?? 0.5)); g.scale(u0 * mix(1.25, 1, p), u0 * mix(1.25, 1, p)); label(g, lb, 0, 0, plan.labelSize || 72, la * c01(p * 2)); g.restore(); }
-      if (s.caption) { g.save(); g.translate(W / 2, H * (plan.captionY ?? (edit ? 0.8 : 0.1))); g.scale(u0, u0); pixel(g, s.caption, 0, 0, 34, C.mut, 'center', io(x / 0.3)); g.restore(); }
+      if (s.caption) { g.save(); g.translate(W / 2, H * (plan.captionY ?? (edit ? 0.8 : 0.1))); g.scale(u0, u0); pixel(g, s.caption, 0, 0, 34, C.mut, 'center', io((shots[s.run].caption === s.caption ? k - shots[s.run].t : x) / 0.3)); g.restore(); }
       if (plan.subs) subs(k);
-      /* flash, invert */
-      const fl = s.trans === 'flash' && i > 0 ? hit(x, 0.07) * 0.95 : 0; if (fl > 0.01) { g.fillStyle = `rgba(255,255,255,${fl})`; g.fillRect(0, 0, W, H); }
+      /* dip to white: burn out before the beat, the new shot comes out of the white */
+      const wIn = isDip(n) ? Math.pow(c01((k - (n.t - DIP)) / DIP), 2) : 0, wOut = isDip(s) && i > 0 ? Math.exp(-x / 0.06) : 0, wh = Math.max(wIn, wOut);
+      if (wh > 0.004) { g.globalCompositeOperation = 'screen'; g.fillStyle = `rgba(255,255,255,${Math.min(1, wh * 1.05)})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
       if ((s.fx || []).includes('invert') && x < 0.18) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#E8EAEE'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
       const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
       if (plan.fadeOut) { const f = c01((k - (dur - plan.fadeOut)) / plan.fadeOut); if (f > 0) { g.fillStyle = `rgba(0,0,0,${f})`; g.fillRect(0, 0, W, H); } }
+    }
+    function floaters(word, t, size) {
+      [...word].forEach((c, i) => { const an = rand(i, 3) * 7 + t * (0.25 + 0.3 * rand(i, 4)), rx = 300 + rand(i, 5) * 220, ry = 220 + rand(i, 8) * 260;
+        g.save(); g.translate(Math.cos(an) * rx, Math.sin(an) * ry); g.rotate(rand(i, 6) * 6 + t * (rand(i, 7) - 0.5)); label(g, c, 0, 0, size); g.restore(); });
     }
     function lens(x, y, R, a) {
       if (a <= 0.01) return; g.save(); g.globalAlpha = a; const w = R * 0.11;

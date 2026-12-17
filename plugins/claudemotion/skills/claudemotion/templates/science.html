@@ -11,25 +11,31 @@
  *   mode: 'edit' | 'serious',     edit: cut on the user's Aura arrows, beat kicks; serious: long form, calm
  *   w: 1080, h: 1920,             frame size (9:16 edit, 1920x1080 serious)
  *   dur: 20.0,                    video seconds
+ *   seed: 7,                      varies the built-in scenes (layout, density, perspective) from video to video
  *   beat: 0.652, beats: [...],    seconds per beat and the beat times in video seconds (edit)
  *   song: 'science/song.mp4', songStart: 27.0,   for the mix: song second at video second 0
  *   labelY: 0.5, labelSize: 72, captionY: 0.8, subY: 0.88, fadeOut: 0.6,
+ *   floaters: [{ word, t0, t1 }], letters that drift around the label across shots
  *   subs: [{ t, d, text }],       subtitles (serious; science.py voice writes them from the voice lines)
  *   shots: [{
  *     t: 0,                       start in video seconds (each shot lasts until the next one)
- *     scene: 'lattice',           a scene of CM.science.scenes (see references/workflow-science.md)
+ *     scene: 'lattice',           a scene: one written for this video in science/scenes.js (CM.science.scene(...)),
+ *                                 or one of the kit (references/workflow-science.md)
  *     args: {},                   scene options
- *     trans: 'cut'|'punch'|'flash'|'zoom'|'lens',   how the shot comes in
+ *     trans: 'glide'|'dip'|'lens'|'pull'|'zoom'|'punch'|'cut',   how the shot comes in (see sciencekit.js);
+ *            'glide' keeps the scene of the shot before and moves the camera to its next point of interest
  *     fx: ['shake','invert'], drop: true,   impacts
- *     label: 'solution:',         bold label in the middle; omit to keep the previous one, '' for none
+ *     label: 'why?',              bold label in the middle (written for the video); omit to keep the previous one, '' for none
  *     caption: 'artificial neuron',          small pixel text below
- *     push: 0.1, pull: false, zoom: 1, tilt: 0, focus: [x, y], speed: 1
+ *     push: 0.08, pull: false, tilt: 0, speed: 1,
+ *     focus: [x, y], zoom: 1     camera target of this shot (else the scene's next point of interest)
  *   }]
  * }
  */
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@500;700;800&family=Silkscreen&display=block">
 <script src="engine/sciencekit.js"></script>
+<script src="science/scenes.js" onerror="void 0"></script>
 <script src="science/plan.js"></script>
 <script src="science/voice.js" onerror="void 0"></script>
 </head>
@@ -48,8 +54,9 @@ const P = CM.science.player(PLAN, buf), out = cv.getContext('2d', { alpha: false
 const SHUTTER = 0.5 / 60;
 function samples(k) {
   const s = P.shots[P.at(k)], n = P.shots[P.at(k) + 1], x = k - s.t;
-  if ((s.trans === 'zoom' && x < 0.26) || (s.trans === 'lens' && x < 0.34) || (n && n.trans === 'lens' && n.t - k < 0.5)) return 8;
-  if ((s.drop || (s.fx || []).includes('shake')) && x < 0.5) return 6;
+  if ((s.trans === 'zoom' && x < 0.26) || (n && n.trans === 'lens' && n.t - k < 0.18)) return 8;
+  if ((s.trans === 'pull' && x < 0.5) || ((s.drop || (s.fx || []).includes('shake')) && x < 0.4)) return 6;
+  if (s.trans === 'glide' && x < 0.45) return 4;
   return 2;
 }
 function seek(t) {
@@ -62,9 +69,11 @@ function soundEvents() {
   const ev = [], add = (t, type, gain) => { if (t >= 0 && t <= PLAN.dur) ev.push({ t, beat: t / (PLAN.beat || 1), type, gain: gain * (PLAN.mode === 'serious' ? 0.8 : 0.55) }); };
   P.shots.forEach((s, i) => {
     if (!i) return;
-    if (s.trans === 'lens') { add(s.t - 0.45, 'swish', 0.6); add(s.t, 'whoosh', 0.5); }
+    if (s.trans === 'lens') { add(s.t - 0.16, 'whoosh', 0.55); add(s.t, 'tap', 0.3); }
     else if (s.trans === 'zoom') add(s.t - 0.05, 'whoosh', 0.55);
-    else if (s.trans === 'flash') add(s.t, 'snap', 0.6);
+    else if (s.trans === 'dip' || s.trans === 'flash') { add(s.t - 0.1, 'swish', 0.45); add(s.t, 'snap', 0.45); }
+    else if (s.trans === 'pull') add(s.t, 'whoosh', 0.4);
+    else if (s.trans === 'glide') add(s.t + 0.02, i % 3 ? 'tap' : 'paper', 0.28);
     else if (s.trans === 'punch') add(s.t, i % 3 ? 'tap' : 'swish', 0.4);
     else add(s.t, i % 2 ? 'tap' : 'paper', 0.35);
     if (s.drop) { add(s.t, 'impact', 1); add(s.t, 'riser', 0.6); }
