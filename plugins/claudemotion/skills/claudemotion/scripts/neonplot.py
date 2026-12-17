@@ -113,7 +113,8 @@ def cmd_voice(a):
     for ln in todo:
         if ln["speaker"].lower() not in SPEAKERS:
             sys.exit(f"Unknown speaker {ln['speaker']!r}; use one of {SPEAKERS}")
-    outdir = Path("neonplot/voice")
+    base = Path(a.dir)
+    outdir = base / "voice"
     outdir.mkdir(parents=True, exist_ok=True)
     job = outdir / "_job.json"
     job.write_text(json.dumps(todo, ensure_ascii=False), encoding="utf-8")
@@ -130,19 +131,19 @@ def cmd_voice(a):
         start = max(start, t)
         placed.append({**ln, "start": round(start, 3), "seconds": durs[ln["id"]]})
         t = start + durs[ln["id"]] + a.gap
-    Path("neonplot/voice.js").write_text("window.NP_VOICE = " + json.dumps(placed, ensure_ascii=False) + ";\n", encoding="utf-8")
-    build_track(placed, Path("neonplot/voice.wav"))
-    print(json.dumps({"lines": len(placed), "voiceEnds": round(t - a.gap, 2), "track": "neonplot/voice.wav",
+    (base / "voice.js").write_text(f"window.{a.var} = " + json.dumps(placed, ensure_ascii=False) + ";\n", encoding="utf-8")
+    build_track(placed, base / "voice.wav", outdir)
+    print(json.dumps({"lines": len(placed), "voiceEnds": round(t - a.gap, 2), "track": (base / "voice.wav").as_posix(),
                       "placed": [[p["id"], p["start"], p["seconds"]] for p in placed]}, indent=1))
 
 
-def build_track(placed, out):
+def build_track(placed, out, voice_dir=Path("neonplot/voice")):
     import numpy as np
     sr = 48000
     end = max(p["start"] + p["seconds"] for p in placed) + 0.5
     track = np.zeros(int(end * sr) + 1, dtype=np.float32)
     for p in placed:
-        pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", f"neonplot/voice/{p['id']}.wav", "-f", "f32le", "-ac", "1", "-ar", str(sr), "-"],
+        pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", str(Path(voice_dir) / f"{p['id']}.wav"), "-f", "f32le", "-ac", "1", "-ar", str(sr), "-"],
                              capture_output=True, check=True).stdout
         x = np.frombuffer(pcm, dtype=np.float32)
         i = int(p["start"] * sr)
@@ -181,6 +182,8 @@ def main():
     p.add_argument("--stretch", type=float, default=1.0, help="video seconds per chart second")
     p.add_argument("--gap", type=float, default=0.35)
     p.add_argument("--model", default=QWEN_MODEL)
+    p.add_argument("--dir", default="neonplot", help="project subfolder for voice/, voice.js and voice.wav (science.py uses 'science')")
+    p.add_argument("--var", default="NP_VOICE", help="global name in voice.js")
     sub.add_parser("setup-tts")
     a = ap.parse_args()
     {"load": cmd_load, "voice": cmd_voice, "setup-tts": cmd_setup}[a.cmd](a)

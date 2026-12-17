@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Super Science</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; } canvas { display: block; }</style>
+<script>
+/* Super Science: a pure seek(t) page. The plan comes from science/plan.js:
+ *
+ * window.SCIENCE = {
+ *   mode: 'edit' | 'serious',     edit: cut on the user's Aura arrows, beat kicks; serious: long form, calm
+ *   w: 1080, h: 1920,             frame size (9:16 edit, 1920x1080 serious)
+ *   dur: 20.0,                    video seconds
+ *   beat: 0.652, beats: [...],    seconds per beat and the beat times in video seconds (edit)
+ *   song: 'science/song.mp4', songStart: 27.0,   for the mix: song second at video second 0
+ *   labelY: 0.5, labelSize: 72, captionY: 0.8, subY: 0.88, fadeOut: 0.6,
+ *   subs: [{ t, d, text }],       subtitles (serious; science.py voice writes them from the voice lines)
+ *   shots: [{
+ *     t: 0,                       start in video seconds (each shot lasts until the next one)
+ *     scene: 'lattice',           a scene of CM.science.scenes (see references/workflow-science.md)
+ *     args: {},                   scene options
+ *     trans: 'cut'|'punch'|'flash'|'zoom'|'lens',   how the shot comes in
+ *     fx: ['shake','invert'], drop: true,   impacts
+ *     label: 'solution:',         bold label in the middle; omit to keep the previous one, '' for none
+ *     caption: 'artificial neuron',          small pixel text below
+ *     push: 0.1, pull: false, zoom: 1, tilt: 0, focus: [x, y], speed: 1
+ *   }]
+ * }
+ */
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@500;700;800&family=Silkscreen&display=block">
+<script src="engine/sciencekit.js"></script>
+<script src="science/plan.js"></script>
+<script src="science/voice.js" onerror="void 0"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+const PLAN = window.SCIENCE, Q = new URLSearchParams(location.search);
+const W = +(Q.get('w') || PLAN.w || 1920), H = +(Q.get('h') || PLAN.h || 1080);
+const cv = document.getElementById('c'); cv.width = W; cv.height = H; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+const buf = document.createElement('canvas'); buf.width = W; buf.height = H;
+if (window.SCI_VOICE && !PLAN.subs) PLAN.subs = window.SCI_VOICE.map(v => ({ t: v.start, d: v.seconds + 0.25, text: v.text }));
+const P = CM.science.player(PLAN, buf), out = cv.getContext('2d', { alpha: false });
+
+/* own motion blur: more samples where the picture moves fast (zoom and lens transitions, drops) */
+const SHUTTER = 0.5 / 60;
+function samples(k) {
+  const s = P.shots[P.at(k)], n = P.shots[P.at(k) + 1], x = k - s.t;
+  if ((s.trans === 'zoom' && x < 0.26) || (s.trans === 'lens' && x < 0.34) || (n && n.trans === 'lens' && n.t - k < 0.5)) return 8;
+  if ((s.drop || (s.fx || []).includes('shake')) && x < 0.5) return 6;
+  return 2;
+}
+function seek(t) {
+  const k = Math.max(0, Math.min(PLAN.dur, t)), n = samples(k);
+  for (let i = 0; i < n; i++) { P.draw(Math.max(0, k + (n > 1 ? (i / (n - 1) - 0.5) * SHUTTER : 0))); out.globalAlpha = 1 / (i + 1); out.drawImage(buf, 0, 0); }
+}
+
+/* sounds: quiet under the music in edit mode, a little more present in serious mode */
+function soundEvents() {
+  const ev = [], add = (t, type, gain) => { if (t >= 0 && t <= PLAN.dur) ev.push({ t, beat: t / (PLAN.beat || 1), type, gain: gain * (PLAN.mode === 'serious' ? 0.8 : 0.55) }); };
+  P.shots.forEach((s, i) => {
+    if (!i) return;
+    if (s.trans === 'lens') { add(s.t - 0.45, 'swish', 0.6); add(s.t, 'whoosh', 0.5); }
+    else if (s.trans === 'zoom') add(s.t - 0.05, 'whoosh', 0.55);
+    else if (s.trans === 'flash') add(s.t, 'snap', 0.6);
+    else if (s.trans === 'punch') add(s.t, i % 3 ? 'tap' : 'swish', 0.4);
+    else add(s.t, i % 2 ? 'tap' : 'paper', 0.35);
+    if (s.drop) { add(s.t, 'impact', 1); add(s.t, 'riser', 0.6); }
+    if ((s.fx || []).includes('invert')) add(s.t, 'glitch', 0.4);
+    if (s.label && s.label !== P.shots[i - 1].label) add(s.t + 0.02, 'slam', 0.6);
+    if (s.scene === 'flood') for (let q = 0.3; q < s.end - s.t; q += 0.22) add(s.t + q, 'tink', 0.18);
+    if (s.scene === 'matrix') for (let q = 0.15; q < s.end - s.t - 0.2; q += 0.25) add(s.t + q, 'detent', 0.22);
+    if (s.scene === 'weight') add(s.t + (s.end - s.t) / 3, 'toggle', 0.4);
+  });
+  if (P.shots[0].label) add(0.02, 'slam', 0.6);
+  return ev;
+}
+window.T = PLAN.dur; window.B = PLAN.beat || 1; window.LOOP = false; window.seek = seek; window.soundEvents = soundEvents;
+window.ready = CM.science.ready().then(ok => { seek(+(Q.get('t') || 0)); return ok; });
+</script>
+</body>
+</html>

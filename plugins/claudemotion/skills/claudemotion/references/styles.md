@@ -69,6 +69,13 @@ Two colors like a terminal and 70 characters, nothing else: ``$@B%8&WM#*oahkbdpq
 Do: start simple and get more complex, change the cell size between scenes (14 for close-ups and tunnels, 8 for landscapes and detail), words as big letters (at least 8 cells wide), reverse video for two steps on the biggest hits. Sounds: `key`, `type`, `tap`, `glitch`, `impact`.
 Avoid: normal text set in a font next to the art (the user wants only the 70 characters in Convergent videos), a third color, cells under 8 px at 1080 (nobody can read the characters any more), motion that does not run on `CM.time(t)`. Moving characters compress badly: expect 100 MB a minute at high quality, and make a smaller copy for the phone.
 
+## science (Super Science)
+Glowing science diagrams on pure black, after short science explainers: everything white with a soft glow, thin and dashed lines, rings for nodes, Silkscreen for small values, bold Geist labels with a dark outline ("problem:", "solution:"). Color only for meaning: yellow and lavender spins, cyan +1, red -1, one orange stick figure.
+- The real thing is the canvas kit: `engine/sciencekit.js` with `templates/science.html` and `scripts/science.py`, in two modes: edit style (cuts on the arrows of an Edit Aura package, 9:16, beat kicks, zoom punches, white flash on the drop) and serious style (long form 16:9 with a Qwen3-TTS voice or subtitles). See `workflow-science.md` for the scene catalog.
+- In normal pages (shape and states) the style gives black panels with a white rim and glow, a dark dot grid, `class="pix"` for the pixel font and `class="label"` for outlined labels.
+Do: make simple ideas look like systems (a sum becomes a flood of ones, learning a walk down a loss landscape), order scenes from simple to complex, keep labels to one or two words. Sounds: `snap` on flashes, `whoosh`/`swish` for the lens, `tap`, `slam` for labels, `impact` on the drop.
+Avoid: colored backgrounds, gradients behind scenes, decoration colors without meaning, long text, copying a reference video's sequence.
+
 ## Clips in a style
 Every style has a default look for footage (`clip: { look, css }` in the style file): dither in pixel, duotone in terminal and neon, edges in blueprint, ascii in ascii, print in paper and drawn, the plain clip in standard, glass and funny. Switch it off for a whole video with `data-look="none"` on `<html>`, or per clip with `look`. See `clips.md`.
 

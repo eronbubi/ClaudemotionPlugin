@@ -31,6 +31,12 @@
 - **Canvas state leaks between frames.** `globalAlpha`, line width or a blend mode left over from another scene made a word almost invisible, but only in some render chunks. Reset the whole context at the start of every frame (`S.clear()` in the ASCII kit does it).
 - **ASCII in many shades is not ASCII.** The first version tinted the characters from dark green to white with a glow; the user asked for terminal colors only. Two colors, density does the rest.
 
+## Super Science
+- **Every Edit Aura transition arrow says "zoom".** The app sets it by default, so a zoom-through on every arrow made the whole edit look smeared. `science.py aura` turns most of them into hard zoom punches and keeps a real zoom-through for every fourth.
+- **Scenes drawn for 16:9 were tiny in 9:16.** Framed scenes declare their size in `CM.science.boxes` and the player zooms them to fill the frame; wide scenes (matrix, network, a spin pair) turn upright in tall frames.
+- **Re-planning an unpacked package** copied files onto themselves and crashed; `science.py aura science ...` now skips the copy.
+- **Subtitles over the scene:** with subtitles the player keeps framed scenes in the upper 80 % of the frame.
+
 ## Researched clips
 - **A thumbnail is not the clip.** A CC0 clip called "Ocean surface waves 09" turned out to be filmed through a dark window; only the preview strip showed it. Always run `clips.py preview`.
 - **Canvas looks on `file://` pages** need `--allow-file-access-from-files`; `render.py` sets it when the page loads `footage/footage.js`.
