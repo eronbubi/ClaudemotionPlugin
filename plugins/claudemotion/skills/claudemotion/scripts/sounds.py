@@ -268,6 +268,87 @@ def shimmer():
     return norm(s * env + 0.15 * hp(noise(len(t)), 6000) * env)
 
 
+# ---- film sounds: wide, soft, physical (Ultra-Max and style changes). Shaped with FFT bands. ----
+def soft(n, lo, hi, slope=3):
+    """Noise between lo and hi with a steep, smooth roll-off: no hiss above it."""
+    f = np.fft.rfftfreq(n, 1 / SR)
+    g = (f / lo) ** slope / np.sqrt(1 + (f / lo) ** (2 * slope)) / np.sqrt(1 + (f / hi) ** (2 * slope))
+    return norm(np.fft.irfft(np.fft.rfft(noise(n)) * g / np.sqrt(1 + f / 400), n))
+
+
+def swell(n, peak=0.45, up=2.2, down=2.6):
+    x = np.linspace(0, 1, n)
+    return np.where(x < peak, (x / peak) ** up, np.clip((1 - x) / (1 - peak), 0, 1) ** down)
+
+
+def air(dur=0.95, lo=260, hi=3200, peak=0.42):
+    """A breath of air: something large moves past."""
+    n = int(dur * SR)
+    return norm(soft(n, lo, hi) * swell(n, peak) + 0.5 * soft(n, 60, 240) * swell(n, peak, 3, 2))
+
+
+def glasstap(f=2100, tau=0.06):
+    """A fingertip on glass: short inharmonic modes and a skin noise, never a beep."""
+    t = t_axis(0.22)
+    s = sum(a * np.sin(2 * np.pi * f * m * t + p) * np.exp(-t / (tau / m)) for m, a, p in ((1, 0.35, 0), (1.71, 0.5, 1.1), (2.63, 0.4, 2.2), (3.87, 0.3, 0.4)))
+    return norm(0.45 * s + 0.9 * soft(len(t), 1800, 9000) * np.exp(-t / 0.004) + 0.5 * soft(len(t), 120, 500) * np.exp(-t / 0.016))
+
+
+def lens():
+    """A glass slides over the picture: air, a touch, a low body."""
+    a, g = air(0.8, 400, 5200, 0.5), glasstap(1850, 0.09)
+    i = int(0.5 * len(a))
+    a[i:i + len(g)] += 0.4 * g[:len(a) - i]
+    return norm(a)
+
+
+def rev(dur=0.9):
+    """A reversed room: grows out of nothing and stops dead on the cue."""
+    t = t_axis(dur)
+    s = reverb(norm(soft(len(t), 150, 5000) * np.exp(-t / 0.05)), dur, 3800, 0.9)[:len(t)]
+    s = s + 0.5 * np.sin(2 * np.pi * 52 * t) * np.exp(-t / 0.3)
+    return norm(norm(s)[::-1])
+
+
+def sub(dur=1.7, f0=74, f1=31):
+    """A sub drop: the floor gives way."""
+    t = t_axis(dur)
+    f = f1 + (f0 - f1) * np.exp(-t / 0.42)
+    s = np.tanh(1.6 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.minimum(1, t / 0.012) * np.exp(-t / 0.62)
+    return norm(s)
+
+
+def boom(f=40, seed=0.0):
+    """A cinema hit: skin, body, room."""
+    t = t_axis(2.4)
+    g = f + 95 * np.exp(-t / 0.03)
+    s = np.tanh(1.8 * np.sin(2 * np.pi * np.cumsum(g) / SR + seed)) * np.exp(-t / 0.42)
+    s += 0.45 * soft(len(t), 90, 900) * np.exp(-t / 0.07) + 0.28 * soft(len(t), 1500, 9000) * np.exp(-t / 0.012)
+    return reverb(norm(s), 1.9, 1900, 0.42)
+
+
+def cloth(dur=0.34):
+    """Fabric, a soft landing."""
+    n = int(dur * SR)
+    return norm(soft(n, 180, 1500) * swell(n, 0.25, 1.4, 2.4) + 0.6 * soft(n, 60, 200) * swell(n, 0.2, 1, 3))
+
+
+def settle():
+    """A heavy thing comes to rest."""
+    a, b = thud(44), cloth()
+    n = max(len(a), len(b))
+    return norm(np.pad(a, (0, n - len(a))) + 0.4 * np.pad(b, (0, n - len(b))))
+
+
+def grain(n=11, dur=0.36, seed=4):
+    """A run of tiny ticks, for type that assembles itself."""
+    r, out = np.random.default_rng(seed), np.zeros(int((dur + 0.06) * SR))
+    for k in range(n):
+        i, c = int(dur * SR * (k / n) ** 0.85), tap(r.uniform(900, 2600), 0.005, 0.95, 7000, 0.03)
+        out[i:i + len(c)] += c[:len(out) - i] * r.uniform(0.35, 1) * (0.5 + 0.5 * k / n)
+    return norm(out)
+
+
 def crush(s, rate=9000, bits=4):
     """8-bit version of a sound: held samples at a low rate, few volume steps. The envelope is
     followed first, so quiet tails keep their steps instead of vanishing. No new tone is added."""
@@ -296,6 +377,12 @@ BANK = {
     "tap": (tap(), 0.30), "snap": (snap(), 0.30), "paper": (paper(), 0.26), "swish": (swish(), 0.16),
     "tink": (tink(), 0.16), "type": (typekey(), 0.26), "thud": (thud(), 0.45), "impact": (impact(), 0.60),
     "riser": (riser(), 0.16), "shimmer": (shimmer(), 0.10), "bloop": (pop(), 0.22),
+    # film sounds
+    "lens": (lens(), 0.20), "rev": (rev(), 0.24), "sub": (sub(), 0.62), "settle": (settle(), 0.42), "grain": (grain(), 0.16),
+    "air": [(air(), 0.17), (air(1.15, 200, 2400, 0.5), 0.18), (air(0.8, 420, 4200, 0.36), 0.15)],
+    "glasstap": [(glasstap(2100), 0.15), (glasstap(1740, 0.07), 0.16), (glasstap(2480, 0.05), 0.14), (glasstap(1930, 0.055), 0.15)],
+    "cloth": [(cloth(), 0.20), (cloth(0.28), 0.18), (cloth(0.42), 0.20)],
+    "boom": [(boom(40), 0.66), (boom(46, 0.7), 0.6), (boom(36, 0.3), 0.66)],
     # families
     "pop": [(tap(820), 0.30), (snap(), 0.28), (paper(), 0.26), (tink(), 0.15), (tap(1250, 0.01, 0.9), 0.28),
             (swish(0.14), 0.15), (typekey(), 0.24), (tap(560, 0.022, 0.5), 0.32)],

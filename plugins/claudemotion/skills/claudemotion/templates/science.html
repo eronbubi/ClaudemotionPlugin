@@ -45,8 +45,9 @@
 'use strict';
 const PLAN = window.SCIENCE, Q = new URLSearchParams(location.search);
 const W = +(Q.get('w') || PLAN.w || 1920), H = +(Q.get('h') || PLAN.h || 1080);
-const cv = document.getElementById('c'); cv.width = W; cv.height = H; cv.style.width = W + 'px'; cv.style.height = H + 'px';
-const buf = document.createElement('canvas'); buf.width = W; buf.height = H;
+const DPR = window.devicePixelRatio || 1;   /* 2 when rendered in 4K (render.py --scale 2) */
+const cv = document.getElementById('c'); cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+const buf = document.createElement('canvas'); buf.width = W * DPR; buf.height = H * DPR;
 if (window.SCI_VOICE && !PLAN.subs) PLAN.subs = window.SCI_VOICE.map(v => ({ t: v.start, d: v.seconds + 0.25, text: v.text }));
 const P = CM.science.player(PLAN, buf), out = cv.getContext('2d', { alpha: false });
 

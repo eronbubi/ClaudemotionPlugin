@@ -31,6 +31,13 @@
 - **Canvas state leaks between frames.** `globalAlpha`, line width or a blend mode left over from another scene made a word almost invisible, but only in some render chunks. Reset the whole context at the start of every frame (`S.clear()` in the ASCII kit does it).
 - **ASCII in many shades is not ASCII.** The first version tinted the characters from dark green to white with a glow; the user asked for terminal colors only. Two colors, density does the rest.
 
+## Claudemotion 2.0
+- **"Looks like vibecode slop."** The user's verdict on the older videos. `critique.py` measured the Endas video: 24 % of the picture used on average, dozens of texts under 32 px in 9:16. `references/quality.md` is the bar for every video now.
+- **A WebGL canvas that stays black in the render.** The glass stage uses `preserveDrawingBuffer` and is drawn inside `seek`; a page that draws it in `requestAnimationFrame` instead shows an old frame.
+- **Liquid Glass on the CPU path** is very slow. `render.py` picks the GPU by itself for the liquidglass style, `glass.stage(` and director pages; other pages keep the software path they were tuned on.
+- **Dark glass looked gray.** A white tint of 0.05 is light gray in linear light on black; the dark palette uses 0.014.
+- **Director pages open from the file system** cannot reach their frames (each file is its own origin). `render.py` and `critique.py` set the flag; to look at one by hand, serve the folder.
+
 ## Super Science
 - **A cut on every arrow is not the reference.** The user wanted the smooth changes of the reference video. Frame by frame it has one change per beat but only three hard cuts in seven seconds: the camera glides inside a scene, the picture burns out to white, a lens grows out of the middle, a scene shrinks into the next one. `science.py aura` now groups arrows into chapters and uses glides, dips, the lens and pull-backs; hard cuts only where an arrow asks for one.
 - **Every Edit Aura transition arrow says "zoom".** The app sets it by default, so it is read as "a change here", not as a zoom-through.

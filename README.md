@@ -177,6 +177,7 @@ A small history (`~/.claudemotion/history.json`) remembers the last videos, so t
 | **neon** | light tubes over a dark grid | tubes stutter on with every state | Outfit | glitch · impact · shimmer |
 | **blueprint** | drafting grid, thin lines, hatching, live dimensions | precise, plotted from left to right | IBM Plex Mono | scribble · detent · tap |
 | **ascii** | ASCII art in two terminal colors, 70 characters | 30 steps a second, characters spin into place | JetBrains Mono | key · type · glitch |
+| **liquidglass** | real refracting glass over flowing silk, three palettes | calm springs, pieces melt together like drops | Inter | glasstap · lens · air |
 | **science** | glowing science diagrams on pure black, color only for meaning | camera glides, dips to white, a magnifying lens, pull-backs | Geist + Silkscreen | snap · swish · slam · impact |
 
 pixel, paper, terminal, neon, blueprint and ascii come with several palettes (`?palette=gameboy`, `?palette=amber` …).
@@ -204,7 +205,9 @@ Pages use CSS variables (`--ink`, `--accent`, `--surface` …), so one page rend
 | `/claudemotion:chess <PGN>` | Turns a chess game into a video: Stockfish ratings, badges, trails, win chances, commentary. |
 | `/claudemotion:publish [video]` | Publishes a finished video on YouTube through YouTube Studio in the built-in browser - after asking visibility, title and description. |
 | `/claudemotion:science [edit <package> \| serious] [topic]` | Super Science: an Edit Aura package becomes a 9:16 beat edit of glowing science scenes, invented new for every topic; or a long 16:9 explainer with a Qwen3-TTS voice or subtitles. |
-| `/claudemotion:styles [name]` | Shows the eleven styles or sets the project's default. |
+| `/claudemotion:ultra-max [any request]` | Any video one league higher: creative direction, style frames, hand-built shots, film sound, critique rounds, film blur. |
+| `/claudemotion:auto-style [idea]` | Claude chooses the looks and the moments they change; one video, several styles, twelve transitions. |
+| `/claudemotion:styles [name]` | Shows the twelve styles or sets the project's default. |
 
 Folders with a `claudemotion.json` load the video-session rules automatically at session start.
 
@@ -229,7 +232,7 @@ Full text: [`references/example-prompt.md`](plugins/claudemotion/skills/claudemo
 
 ```text
 plugins/claudemotion/
-├── commands/                 /claudemotion:setup · :new · :edit · :chess · :science · :publish · :styles
+├── commands/                 /claudemotion:setup · :new · :edit · :chess · :science · :ultra-max · :auto-style · :publish · :styles
 ├── hooks/                    session-start: loads the rules in video folders
 └── skills/claudemotion/
     ├── SKILL.md              the workflow Claude follows
@@ -241,9 +244,12 @@ plugins/claudemotion/
     │   ├── clips.html        researched clips inside motion graphics
     │   ├── engine/pixelkit.js  pixel font, sprites, dithering, pixel swarm
     │   ├── engine/asciikit.js  ASCII art: words, pictures, 3D solids, landscapes
+    │   ├── engine/glasskit.js   real glass in WebGL2 (Liquid Glass)
+    │   ├── engine/filmkit.js    springs, camera rigs, type with weight
+    │   ├── engine/director.js   several styles in one video, twelve transitions
     │   ├── engine/sciencekit.js  Super Science: scene library, camera glides, white dips, lens, pull-backs
     │   ├── science.html      Super Science page (edit and serious)
-    │   ├── engine/styles/    standard · drawn · glass · funny · pixel · paper · terminal · neon · blueprint · ascii · science
+    │   ├── engine/styles/    liquidglass · standard · drawn · glass · funny · pixel · paper · terminal · neon · blueprint · ascii · science
     │   ├── demo.html         a complete example page
     │   └── edit.html         an example edit page
     └── scripts/
@@ -255,6 +261,9 @@ plugins/claudemotion/
         ├── footage.py        clips → frames + sound for edit mode
         ├── transcribe.py     word timestamps for captions (optional)
         ├── edit_audio.py     sound that follows the cut, voice-over, ducked music
+        ├── critique.py       finds text that is too small, cut off or covered, empty frames, dead time, flashes
+        ├── finish.py         render, sound, mix, mux, small copy and check in one command (--ultra: film blur)
+        ├── autostyle.py      moments for style changes, a check and a report
         ├── science.py        Super Science plans: Edit Aura package → shots, script → shots, voice
         ├── chess_game.py     finds Stockfish, rates every move of a PGN
         ├── mux.py            picture + sound → final MP4

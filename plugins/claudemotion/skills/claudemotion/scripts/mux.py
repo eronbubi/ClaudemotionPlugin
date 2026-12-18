@@ -19,6 +19,7 @@ def main():
     ap.add_argument("--timing", required=True)
     ap.add_argument("--dest", required=True)
     ap.add_argument("--loudnorm", type=float, help="normalize the sound to this loudness in LUFS, e.g. -16 for voice videos")
+    ap.add_argument("--linear", action="store_true", help="reach --loudnorm with one gain and a peak limiter: keeps quiet and loud parts apart (music, film)")
     a = ap.parse_args()
     tm = json.loads(Path(a.timing).read_text())
     dest = Path(os.path.expandvars(os.path.expanduser(a.dest)))
@@ -30,7 +31,11 @@ def main():
         af = []
         if abs(f - 1) > 1e-6:
             af.append(f"atempo={f:.8f}")
-        if a.loudnorm is not None:
+        if a.loudnorm is not None and a.linear:
+            log = subprocess.run(["ffmpeg", "-hide_banner", "-i", a.audio, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
+            now = [float(ln.split()[1]) for ln in log.splitlines() if ln.strip().startswith("I:")][-1]
+            af += [f"volume={a.loudnorm - now:.2f}dB", "aresample=192000", "alimiter=limit=0.86:attack=4:release=60:level=disabled", "aresample=48000"]
+        elif a.loudnorm is not None:
             af += [f"loudnorm=I={a.loudnorm:g}:TP=-1.5:LRA=11", "aresample=48000"]
         if af:
             cmd += ["-af", ",".join(af)]

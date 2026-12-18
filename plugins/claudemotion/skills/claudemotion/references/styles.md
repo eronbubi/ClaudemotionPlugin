@@ -76,6 +76,15 @@ Glowing science diagrams on pure black, after short science explainers: everythi
 Do: make simple ideas look like systems (a sum becomes a flood of ones, learning a walk down a loss landscape), order scenes from simple to complex, keep labels to one or two words. Sounds: `snap` on flashes, `whoosh`/`swish` for the lens, `tap`, `slam` for labels, `impact` on the drop.
 Avoid: colored backgrounds, gradients behind scenes, decoration colors without meaning, long text, copying a reference video's sequence.
 
+## liquidglass (Liquid Glass)
+Glass as Apple uses it since 2025, built from scratch: the morphing shape is a real piece of glass that bends the picture behind it at its rim, splits the colors a little, has two opposite light edges and a soft shadow. Behind it flows colored silk. Inter with optical sizes, calm springs with a little bounce (morph z 0.78). Load `engine/glasskit.js` before `styles/liquidglass.js`; it needs the GPU path, which `render.py` picks by itself.
+- Palettes: `clear` (colored silk, default), `dark` (black silk, light edges), `light` (white silk, dark type).
+- `class="lg"` on an element inside a state makes it a second piece of glass on top (`data-blur`, `data-tint`, `data-tinta`, `data-bevel`). `CM.style.lens` sets the look of the main glass; `CM.style.extra = t => [shapes]` adds free pieces in screen px, and pieces with the same `group` and a `merge` distance flow into each other like drops.
+- `CM.style.content = canvas2d`: a frame-sized canvas behind the glass. Type or pictures drawn there are bent by the glass; that is the effect people remember, so use it.
+- Without the engine: `CM.glass.stage(canvas, { palette }).draw({ phase, content, shapes, light })` on any page.
+Do: few, large, thick pieces; glass that moves over something worth bending (huge type, a photo, footage); pieces that meet, melt and part; clear glass (`blur: 0`) for lenses, slight frosting (4 to 10) under text. Sounds: `glasstap`, `lens`, `air`, `settle`.
+Avoid: glass on glass on glass, frosted cards in a grid, glass over an empty background (there is nothing to bend), small text on clear glass, glow, colored borders. Never copy Apple's interfaces, icons or wallpapers.
+
 ## Clips in a style
 Every style has a default look for footage (`clip: { look, css }` in the style file): dither in pixel, duotone in terminal and neon, edges in blueprint, ascii in ascii, print in paper and drawn, the plain clip in standard, glass and funny. Switch it off for a whole video with `data-look="none"` on `<html>`, or per clip with `look`. See `clips.md`.
 

@@ -15,3 +15,5 @@ Follow `references/workflow-neonplot.md`.
 6. Review frames at the intro, every event, the chart end and the outro.
 7. Find music for the brief's mood (download only with the user's OK). Render, build the bed with `edit_audio.py --voice`, mix, and mux with `--loudnorm -16`.
 8. Deliver to Downloads, record the video with `history.py add`, and ask the YouTube publish questions.
+
+Ask in two to three rounds as `references/questions.md` describes, skipping what is already known. "ultra-max" in the request adds `references/ultra-max.md`, "auto-style" adds `references/auto-style.md`. The bar in `references/quality.md` always applies; `scripts/critique.py` runs before the full render.

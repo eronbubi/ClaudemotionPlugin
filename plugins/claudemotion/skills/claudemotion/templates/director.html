@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" data-mode="long">
+<head>
+<meta charset="utf-8">
+<title>Claudemotion director</title>
+<script src="engine/director.js"></script>
+<script src="director/plan.js"></script>
+<script src="director/overlay.js" onerror="void 0"></script>
+</head>
+<body>
+<script>
+'use strict';
+/* Several pages, several styles, one video. The plan is director/plan.js (window.DIRECTOR, see
+   engine/director.js); director/overlay.js may define window.overlay(t), overlaySounds() and
+   overlayReady for the one thing that stays through all styles. */
+CM.director.mount(window.DIRECTOR);
+</script>
+</body>
+</html>

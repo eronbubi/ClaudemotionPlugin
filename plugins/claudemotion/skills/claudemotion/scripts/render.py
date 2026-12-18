@@ -16,6 +16,11 @@ Examples
   python render.py sheet --page video.html --out out --query "style=glass&beat=0.4687"
   python render.py full  --page video.html --out out --seconds 30 --workers 4
   python render.py full  --page long.html --out out --mode long --fps 60
+  python render.py full  --page film.html --out out --mode long --scale 2 --adaptive --sub 16 --workers 8   (4K, film blur)
+
+--adaptive takes only as many subframes as the motion of each frame needs (1 to --sub) and averages
+them in linear light, like film: bright things streak bright. Still frames cost one capture.
+Progress and the time left are printed and kept in <out>/progress.txt.
 """
 import argparse
 import base64
@@ -25,7 +30,8 @@ import math
 import os
 import re
 import subprocess
-from multiprocessing import Process
+import time
+from multiprocessing import Process, Value
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -44,6 +50,8 @@ def args_():
     ap.add_argument("--query", default="", help="extra query string, e.g. 'style=drawn&beat=0.5'")
     ap.add_argument("--fps", type=int, default=60)
     ap.add_argument("--sub", type=int, default=4, help="subframes per frame for motion blur")
+    ap.add_argument("--adaptive", action="store_true", help="film blur: 1 to --sub subframes per frame, as many as its motion needs, averaged in linear light")
+    ap.add_argument("--scale", type=float, default=1.0, help="device pixels per CSS pixel: 2 renders a 1920x1080 page in 4K (canvas pages must honour devicePixelRatio, else pass a larger --w/--h)")
     ap.add_argument("--seconds", type=float, help="video length; loop pages are time-scaled to fit exactly")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--step", type=float, default=1.0, help="sheet: units between frames")
@@ -64,15 +72,15 @@ def size():
 
 
 def wants_gpu():
-    """3D pages need WebGL, and the pixel style's mosaic filter is about 25 times faster on the GPU."""
+    """3D pages and Liquid Glass need WebGL, and the pixel style's mosaic filter is about 25 times faster on the GPU."""
     try:
         html = Path(A.page).read_text(encoding="utf-8", errors="ignore")
     except OSError:
         return False
-    if "three.bundle.js" in html:
+    if "three.bundle.js" in html or "glass.stage(" in html or "director.js" in html:
         return True
     m = re.search(r"(?:^|&)style=([\w-]+)", A.query or "") or re.search(r"<html[^>]*data-style=[\"']([\w-]+)", html)
-    return bool(m and m.group(1) == "pixel")
+    return bool(m and m.group(1) in ("pixel", "liquidglass", "liquid-glass"))
 
 
 def gl_args():
@@ -90,9 +98,11 @@ def gl_args():
 
 
 def file_args():
-    """The looks of edit.js read the pixels of footage frames; Chromium blocks that for file:// images by default."""
+    """The looks of edit.js read the pixels of footage frames, and a director page drives other pages in frames;
+    Chromium blocks both for file:// by default."""
     try:
-        return ["--allow-file-access-from-files"] if "footage/footage.js" in Path(A.page).read_text(encoding="utf-8", errors="ignore") else []
+        html = Path(A.page).read_text(encoding="utf-8", errors="ignore")
+        return ["--allow-file-access-from-files"] if "footage/footage.js" in html or "director.js" in html else []
     except OSError:
         return []
 
@@ -100,7 +110,7 @@ def file_args():
 def open_page(p):
     w, h = size()
     browser = p.chromium.launch(args=["--force-color-profile=srgb", "--disable-lcd-text", "--font-render-hinting=none"] + gl_args() + file_args())
-    page = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
+    page = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=getattr(A, "scale", 1.0))
     q = f"mode={A.fmt}&w={w}&h={h}" + (("&" + A.query) if A.query else "")
     page.goto(Path(A.page).resolve().as_uri() + "?" + q, wait_until="networkidle")
     if not page.evaluate("window.ready"):
@@ -203,39 +213,114 @@ def loopcheck():
         browser.close()
 
 
-def worker(a, idx, k0, k1, scale, T, loop):
+def encoder_args():
+    # CM_NVENC=1: encode on an NVIDIA GPU, which leaves the CPU to the browser workers
+    return (["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "17", "-b:v", "0"] if os.environ.get("CM_NVENC") else
+            ["-c:v", "libx264", "-preset", "veryfast" if A.fast else "slow", "-crf", str(max(A.crf, 18) if A.fast else A.crf)])
+
+
+COLOR = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
+
+
+class FilmBlur:
+    """One frame as film sees it: samples across the open shutter, added in linear light. Starts with the
+    two ends of the shutter and halves the steps until neighbours hardly differ, at most `limit` samples."""
+
+    def __init__(self, limit, threshold=34.0):
+        import numpy as np
+        self.np, self.limit, self.threshold = np, max(2, limit), threshold
+        x = np.arange(256) / 255.0
+        self.to = np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4).astype(np.float32)
+        y = np.arange(16384) / 16383.0
+        self.back = np.round(255 * np.where(y <= 0.0031308, y * 12.92, 1.055 * y ** (1 / 2.4) - 0.055)).astype(np.uint8)
+
+    def load(self, data):
+        from PIL import Image
+        im = Image.open(io.BytesIO(data)).convert("RGB")
+        return self.np.asarray(im), self.np.asarray(im.convert("L").reduce(max(4, round(min(im.size) / 135)))).astype(self.np.int16)
+
+    def __call__(self, grab):
+        """grab(u) returns the encoded picture at u in 0..1 of the shutter. Returns (rgb array, samples)."""
+        np = self.np
+        pics = {0.0: self.load(grab(0.0)), 1.0: self.load(grab(1.0))}
+        while True:
+            us = sorted(pics)
+            worst = max(float(np.percentile(np.abs(pics[p][1] - pics[q][1]), 99.7)) for p, q in zip(us, us[1:]))
+            if worst < 1.0 and len(us) == 2:
+                return pics[0.0][0], 1
+            if worst <= self.threshold or 2 * len(us) - 1 > self.limit + 1:
+                break
+            for p, q in zip(us, us[1:]):
+                pics[(p + q) / 2] = self.load(grab((p + q) / 2))
+        n = len(us)
+        acc = np.zeros(pics[0.0][0].shape, np.float32)
+        for i, u in enumerate(us):
+            acc += self.to[pics[u][0]] * ((0.5 if i in (0, n - 1) else 1.0) / (n - 1))
+        return self.back[(acc * 16383 + 0.5).astype(np.uint16)], n
+
+
+def worker(a, idx, k0, k1, scale, T, loop, done=None):
     global A
     A = a  # Windows spawns fresh interpreters: hand the parsed args over explicitly
     out = Path(A.out, "chunks", f"c{idx}.mp4")
     offs = [(j - (A.sub - 1) / 2) / A.sub * 0.5 for j in range(A.sub)]  # 180-degree shutter
-    blur = (f"tmix=frames={A.sub},select='eq(mod(n\\,{A.sub})\\,{A.sub - 1})',setpts=N/({A.fps}*TB),") if A.sub > 1 else ""
-    vf = blur + "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"
-    ff = subprocess.Popen([
-        "ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-framerate", str(A.fps * A.sub), "-c:v", "mjpeg" if A.fast else "png", "-i", "-",
-        "-vf", vf, "-r", str(A.fps),
-        # CM_NVENC=1: encode on an NVIDIA GPU, which leaves the CPU to the browser workers
-        *(["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "17", "-b:v", "0"] if os.environ.get("CM_NVENC") else
-          ["-c:v", "libx264", "-preset", "veryfast" if A.fast else "slow", "-crf", str(max(A.crf, 18) if A.fast else A.crf)]),
-        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", str(out),
-    ], stdin=subprocess.PIPE)
+    film = FilmBlur(A.sub) if A.adaptive else None
+    ff, used = None, 0
+    if not film:
+        blur = (f"tmix=frames={A.sub},select='eq(mod(n\\,{A.sub})\\,{A.sub - 1})',setpts=N/({A.fps}*TB),") if A.sub > 1 else ""
+        ff = subprocess.Popen([
+            "ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-framerate", str(A.fps * A.sub), "-c:v", "mjpeg" if A.fast else "png", "-i", "-",
+            "-vf", blur + "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-r", str(A.fps), *encoder_args(), *COLOR, str(out)], stdin=subprocess.PIPE)
     with sync_playwright() as p:
         browser, page = open_page(p)
         # a steady style (pixel) only changes on its time steps: capture every step once
         steady = page.evaluate("!!(window.CM && CM.style && CM.style.steady && CM.style.timeStep)")
         key, png = None, None
+        at = lambda k: (lambda t: t % T if loop else min(max(t, 0.0), T))(k / A.fps * scale)
         for k in range(k0, k1):
-            for off in offs:
-                t = ((k + off) / A.fps) * scale
-                t = t % T if loop else min(max(t, 0.0), T)
-                now = page.evaluate(f"CM.time({t:.6f})") if steady else None
-                if png is None or not steady or now != key:
-                    key, png = now, shot(page, t)
-                ff.stdin.write(png)
-            if (k - k0) % 60 == 0:
-                print(f"[w{idx}] frame {k}/{k1}", flush=True)
+            if film:
+                rgb, n = film(lambda u: shot(page, at(k + (u - 0.5) * 0.5)))
+                used += n
+                if ff is None:
+                    h, w = rgb.shape[:2]
+                    ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-framerate", str(A.fps), "-i", "-",
+                                           "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", *encoder_args(), *COLOR, str(out)], stdin=subprocess.PIPE)
+                ff.stdin.write(rgb.tobytes())
+            else:
+                for off in offs:
+                    t = at(k + off)
+                    now = page.evaluate(f"CM.time({t:.6f})") if steady else None
+                    if png is None or not steady or now != key:
+                        key, png = now, shot(page, t)
+                    ff.stdin.write(png)
+            if done is not None:
+                with done.get_lock():
+                    done.value += 1
         browser.close()
     ff.stdin.close()
     ff.wait()
+    if film:
+        print(f"[w{idx}] {used / max(1, k1 - k0):.1f} subframes per frame on average", flush=True)
+
+
+def clock(s):
+    return f"{int(s) // 60}:{int(s) % 60:02d}"
+
+
+def watch(procs, done, frames):
+    """Print and store the progress with the time left while the workers run."""
+    note, t0, last = Path(A.out, "progress.txt"), time.time(), 0.0
+    while any(pr.is_alive() for _, pr in procs):
+        time.sleep(0.5)
+        if time.time() - last < 5 or not done.value:
+            continue
+        last = time.time()
+        spent, n = last - t0, done.value
+        left = spent / n * (frames - n)
+        line = f"{100 * n / frames:.0f} % | frame {n}/{frames} | {clock(spent)} gone | about {clock(left)} left"
+        print(line, flush=True)
+        note.write_text(line)
+    note.write_text(f"frames done in {clock(time.time() - t0)}")
 
 
 def render_full():
@@ -248,14 +333,15 @@ def render_full():
     scale = T / seconds if loop else 1.0
     frames = int(round(A.fps * seconds))
     per = math.ceil(frames / A.workers)
-    procs = []
+    procs, done = [], Value("i", 0)
     for i in range(A.workers):
         k0, k1 = i * per, min(frames, (i + 1) * per)
         if k0 >= k1:
             continue
-        pr = Process(target=worker, args=(A, i, k0, k1, scale, T, loop))
+        pr = Process(target=worker, args=(A, i, k0, k1, scale, T, loop, done))
         pr.start()
         procs.append((i, pr))
+    watch(procs, done, frames)
     for _, pr in procs:
         pr.join()
     # a worker can die (for example the encoder runs out of memory); check every

@@ -11,6 +11,8 @@ Motion-graphics videos as code. Claude plans the video with you, builds a web pa
 | `/claudemotion:3d <idea>` | A 3D video: photoreal product films rendered with Blender (Cycles), shot by shot like an Apple film, or fast 3D motion with three.js. |
 | `/claudemotion:remake <video> <your product>` | Takes a reference video apart (cuts, keyframes, camera moves, colors) and rebuilds it shot by shot with your product, words and colors. |
 | `/claudemotion:science [edit <package> \| serious] [topic]` | Super Science: an Edit Aura package becomes a 9:16 beat edit of glowing science scenes, or a topic becomes a long 16:9 explainer with voice or subtitles. |
+| `/claudemotion:ultra-max [any request]` | Any video one league higher: creative direction, three style frames, hand-built shots, film sound, critique rounds, film blur. |
+| `/claudemotion:auto-style [idea]` | Claude decides which looks the video has and when they change; the looks are joined by a director page. |
 | `/claudemotion:styles [name]` | Describes the styles or sets the project's default style. |
 
 The `claudemotion` skill also triggers on plain requests like "make a launch video" or "mach ein Video".
@@ -34,6 +36,7 @@ The `claudemotion` skill also triggers on plain requests like "make a launch vid
 - **neon** - glowing tubes that flicker on. Palettes: pink and cyan, green, gold, ice.
 - **blueprint** - a technical drawing that measures the morphing shape. Palettes: blue, white, board, cad.
 - **ascii** - ASCII art in two terminal colors with a fixed set of 70 characters: pictures, words, 3D solids and landscapes, lit only by the choice of character. Palettes: green, amber, ice, white, paper.
+- **liquidglass** - Liquid Glass: real refracting glass (WebGL2) over flowing silk, pieces that melt together like drops. Palettes: clear, dark, light.
 - **science** - Super Science: glowing science diagrams on pure black (spins, fields, neurons, networks, floods of numbers). Edit style cuts on the arrows of an Edit Aura package, serious style is a long explainer with voice or subtitles.
 
 ## Researched clips
