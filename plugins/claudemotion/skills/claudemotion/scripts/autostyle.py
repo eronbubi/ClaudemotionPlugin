@@ -36,6 +36,7 @@ LOOKS = {
     "blueprint": dict(tone=0.25, energy=0.4, material="technical drawing", good="architecture, hardware, how it is built"),
     "ascii": dict(tone=0.05, energy=0.7, material="characters", good="code as image, logos, transitions into tech"),
     "science": dict(tone=0.0, energy=0.75, material="light on black", good="how it works, models, maths, systems"),
+    "anime": dict(tone=0.6, energy=0.8, material="painted cel", good="characters, feelings, a fight, a story told by people"),
     "film": dict(tone=0.1, energy=0.5, material="photographic light", good="the hero moment, big type, 3D and real footage"),
 }
 ALIAS = {"liquid-glass": "liquidglass", "3d": "film", "blender": "film", "footage": "film", "kinetic": "film"}

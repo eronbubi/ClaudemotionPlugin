@@ -85,6 +85,13 @@ Glass as Apple uses it since 2025, built from scratch: the morphing shape is a r
 Do: few, large, thick pieces; glass that moves over something worth bending (huge type, a photo, footage); pieces that meet, melt and part; clear glass (`blur: 0`) for lenses, slight frosting (4 to 10) under text. Sounds: `glasstap`, `lens`, `air`, `settle`.
 Avoid: glass on glass on glass, frosted cards in a grid, glass over an empty background (there is nothing to bend), small text on clear glass, glow, colored borders. Never copy Apple's interfaces, icons or wallpapers.
 
+## anime
+Original 2D anime: cel shading in two flat tones with a hard edge, deep plum ink instead of black, painted skies, drawings held on twos at 24 fps. M PLUS Rounded 1c for subtitles, Dela Gothic One for titles.
+- The real thing is the canvas kit: `engine/animekit.js` (figures), `animeworld.js` (backgrounds), `animestage.js` (effects, letters, player) with `templates/anime.html` and `scripts/anime.py`. See `workflow-anime.md`.
+- In normal pages (shape and states) the style gives white cels with an ink outline, one hard shade edge and halftone dots; `class="title"` for the title font, `class="cel"` for outlined words. Palettes: `sunset`, `night`; default day.
+Do: strong silhouettes, one light per scene, anticipation and snap, held poses with moving hair and cloth, impact frames on the one hit that matters. Sounds: `punch`, `slash`, `charge`, `burst`, `gust`, `cloth`, `step`.
+Avoid: characters or looks of existing series, motion blur, bodies that wobble all the time, soft gradients on figures, impact frames on every beat, more than one style of drawing in a shot.
+
 ## Clips in a style
 Every style has a default look for footage (`clip: { look, css }` in the style file): dither in pixel, duotone in terminal and neon, edges in blueprint, ascii in ascii, print in paper and drawn, the plain clip in standard, glass and funny. Switch it off for a whole video with `data-look="none"` on `<html>`, or per clip with `look`. See `clips.md`.
 

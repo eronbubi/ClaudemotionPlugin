@@ -1,6 +1,6 @@
 """Set up a folder as a Claudemotion video project.
 
-  python init_project.py [folder] [--style standard] [--format short|long|edit] [--output ~/Downloads]
+  python init_project.py [folder] [--style standard] [--format short|long|edit|anime] [--output ~/Downloads]
 
 Creates (never overwrites existing files):
   claudemotion.json   project settings read by the session hook
@@ -10,6 +10,7 @@ Creates (never overwrites existing files):
   demo.html / edit.html  a working example page (edit.html for the edit format)
   3d format: video.html from templates/3d-film.html (Blender shots cut with titles),
              3d.html (the three.js example), shots/ renders/ footage/ assets3d/
+  anime format: video.html from templates/anime.html, anime/ with the example film (cast, scenes, plan, voice, sound)
 """
 import argparse
 import json
@@ -24,7 +25,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder", nargs="?", default=".")
     ap.add_argument("--style", default="standard", choices=STYLES)
-    ap.add_argument("--format", default="short", choices=["short", "long", "edit", "chess", "3d"])
+    ap.add_argument("--format", default="short", choices=["short", "long", "edit", "chess", "3d", "anime"])
     ap.add_argument("--output", default=str(Path.home() / "Downloads"))
     a = ap.parse_args()
     root = Path(a.folder).resolve()
@@ -34,7 +35,7 @@ def main():
         print("exists:", cfg)
     else:
         cfg.write_text(json.dumps({"style": a.style, "format": a.format, "output": a.output,
-                                   "fps": 60, "size": [1920, 1080] if a.format in ("long", "edit", "chess", "3d") else [1440, 1440]}, indent=2))
+                                   "fps": 24 if a.format == "anime" else 60, "size": [1920, 1080] if a.format in ("long", "edit", "chess", "3d", "anime") else [1440, 1440]}, indent=2))
         print("created:", cfg)
     eng = root / "engine"
     if eng.exists():
@@ -46,7 +47,7 @@ def main():
     for d in ["audio", "out"] + extra:
         (root / d).mkdir(exist_ok=True)
     src, name = {"edit": ("edit.html", "edit.html"), "chess": ("chess.html", "video.html"),
-                 "3d": ("3d-film.html", "video.html")}.get(a.format, ("demo.html", "demo.html"))
+                 "3d": ("3d-film.html", "video.html"), "anime": ("anime.html", "video.html")}.get(a.format, ("demo.html", "demo.html"))
     demo = root / name
     if not demo.exists():
         shutil.copy(SKILL / "templates" / src, demo)
@@ -54,6 +55,9 @@ def main():
     if a.format == "3d" and not (root / "3d.html").exists():
         shutil.copy(SKILL / "templates" / "3d.html", root / "3d.html")
         print("copied:", root / "3d.html")
+    if a.format == "anime" and not (root / "anime").exists():
+        shutil.copytree(SKILL / "templates" / "anime-examples" / "first-light", root / "anime")
+        print("copied:", root / "anime")
     print("project ready:", root)
 
 

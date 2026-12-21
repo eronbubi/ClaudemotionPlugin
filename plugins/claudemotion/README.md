@@ -11,6 +11,7 @@ Motion-graphics videos as code. Claude plans the video with you, builds a web pa
 | `/claudemotion:3d <idea>` | A 3D video: photoreal product films rendered with Blender (Cycles), shot by shot like an Apple film, or fast 3D motion with three.js. |
 | `/claudemotion:remake <video> <your product>` | Takes a reference video apart (cuts, keyframes, camera moves, colors) and rebuilds it shot by shot with your product, words and colors. |
 | `/claudemotion:science [edit <package> \| serious] [topic]` | Super Science: an Edit Aura package becomes a 9:16 beat edit of glowing science scenes, or a topic becomes a long 16:9 explainer with voice or subtitles. |
+| `/claudemotion:anime [action \| dialogue \| mood] [story]` | Original 2D anime: characters as code with expressions and lip sync, painted backgrounds, fights, subtitles, or your own drawings as moving layers. |
 | `/claudemotion:ultra-max [any request]` | Any video one league higher: creative direction, three style frames, hand-built shots, film sound, critique rounds, film blur. |
 | `/claudemotion:auto-style [idea]` | Claude decides which looks the video has and when they change; the looks are joined by a director page. |
 | `/claudemotion:styles [name]` | Describes the styles or sets the project's default style. |
@@ -22,6 +23,7 @@ The `claudemotion` skill also triggers on plain requests like "make a launch vid
 - **Short**: 1440x1440, beat-synced, seamless loop (last frame = first frame).
 - **Long**: 1920x1080 16:9, 60 fps, scenes in seconds, beat sync optional, no loop, music fade-out.
 - **3D**: Blender shots (`scripts/blender3d.py`, library `scripts/blender/cmb.py`: studio light, materials, phone, chip, tiles, glass shapes, 3D text and logos, your own models, camera moves) rendered to footage and cut with titles in `templates/3d-film.html`; or a three.js page (`templates/3d.html`, `engine/3d/`).
+- **Anime**: 24 fps, 16:9 or 9:16, cast, scenes and plan in `anime/`, voices with lip sync (`scripts/anime.py`), an example film to start from.
 - **Remake**: `scripts/remake.py analyze|frames|compare` for a reference video; the remake uses any of the other formats. Timing, shots and moves are copied; footage, logos, product, copy and music are never.
 
 ## Styles
@@ -38,6 +40,7 @@ The `claudemotion` skill also triggers on plain requests like "make a launch vid
 - **ascii** - ASCII art in two terminal colors with a fixed set of 70 characters: pictures, words, 3D solids and landscapes, lit only by the choice of character. Palettes: green, amber, ice, white, paper.
 - **liquidglass** - Liquid Glass: real refracting glass (WebGL2) over flowing silk, pieces that melt together like drops. Palettes: clear, dark, light.
 - **science** - Super Science: glowing science diagrams on pure black (spins, fields, neurons, networks, floods of numbers). Edit style cuts on the arrows of an Edit Aura package, serious style is a long explainer with voice or subtitles.
+- **anime** - painted cels: plum ink, two flat tones with a hard edge, halftone dots, 24 fps. Palettes: day, sunset, night.
 
 ## Researched clips
 

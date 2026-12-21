@@ -179,7 +179,7 @@ def main():
             snd = np.interp(np.arange(0, len(snd) - 1, r), np.arange(len(snd)), snd)
         lvl = lvl * vrng.uniform(0.88, 1.08)
         target = ev["t"]
-        if env is not None and a.snap != "none" and B and abs(ev["beat"] - round(ev["beat"])) < 0.01:
+        if env is not None and a.snap != "none" and B and abs(ev.get("beat", target / B) - round(ev.get("beat", target / B))) < 0.01:
             c = int(round(target * SR))
             w = int(0.008 * SR)
             lo, hi = max(0, c - w), min(n, c + w)

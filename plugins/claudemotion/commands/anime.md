@@ -1,0 +1,18 @@
+---
+description: Anime - original 2D anime as code - characters with expressions and lip sync, painted backgrounds, fights, subtitles; or your own drawings brought to life
+argument-hint: [action | dialogue | mood] [story or images]
+---
+
+Make an anime video with the `claudemotion` skill. The user's request: $ARGUMENTS
+
+Follow `references/workflow-anime.md`.
+
+1. Run the setup check.
+2. Ask what is still open (AskUserQuestion, two rounds): the kind (action, dialogue, mood) and the story, length and format, the voice (asked every time: Japanese with subtitles, English, German or no voice), figures as code or from the user's own images, world, music and ending. Only original characters; downloads need the user's OK.
+3. Show the storyboard as a table and wait for the OK.
+4. `init_project.py . --format anime`, then write a new cast, new scenes and a new plan (never the example film again). Look at a character sheet before anything else.
+5. Speak the lines with `anime.py voice`, listen with `anime.py check`, prepare the user's images with `anime.py layers`, build the bed with `anime.py bed`.
+6. Look at frames of every shot and every hit, run `critique.py`, then `finish.py` (24 fps, no blur, automatic for anime pages).
+7. Deliver to Downloads, record the video with `history.py add`, and ask the YouTube publish questions.
+
+"ultra-max" in the request adds `references/ultra-max.md`. The bar in `references/quality.md` always applies.

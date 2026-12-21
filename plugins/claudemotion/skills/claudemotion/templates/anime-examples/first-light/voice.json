@@ -1,0 +1,6 @@
+[
+ {"id": "l1", "who": "mio", "text": "風が、変わった。", "sub": "The wind just changed.", "speaker": "ono_anna", "language": "Japanese", "instruct": "quiet, uneasy, almost whispering", "at": 4.0},
+ {"id": "l2", "who": "ren", "text": "下がってろ。", "sub": "Stay behind me.", "speaker": "ryan", "language": "Japanese", "instruct": "low, calm, very serious", "at": 9.0},
+ {"id": "l3", "who": "ren", "text": "夜を、終わらせる！", "sub": "I'm ending this night!", "speaker": "ryan", "language": "Japanese", "instruct": "shouting with full power", "at": 11.7, "loud": true},
+ {"id": "l4", "who": "mio", "text": "おはよう、レン。朝だよ。", "sub": "Good morning, Ren. The sun's up.", "speaker": "ono_anna", "language": "Japanese", "instruct": "calm, friendly", "at": 19.3}
+]

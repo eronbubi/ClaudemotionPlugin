@@ -57,6 +57,7 @@ def main():
     ap.add_argument("--scale", type=float, help="device pixels per CSS pixel for --ultra (default 1; 2 = 4K)")
     ap.add_argument("--draft", action="store_true")
     ap.add_argument("--workers", type=int)
+    ap.add_argument("--fps", type=int, help="frames per second (default 60; anime pages 24, as they are drawn)")
     ap.add_argument("--ui-gain", type=float)
     ap.add_argument("--music-gain", type=float)
     ap.add_argument("--fade-out", type=float, default=1.2)
@@ -67,13 +68,18 @@ def main():
     base = ["--page", a.page, "--mode", a.mode, "--out", a.out] + (["--w", a.w] if a.w else []) + (["--h", a.h] if a.h else []) + (["--query", a.query] if a.query else [])
     py = sys.executable
     run(py, HERE / "render.py", "events", *base)
+    anime = "animestage.js" in Path(a.page).read_text(encoding="utf-8", errors="ignore")   # held drawings: 24 fps, no blur
     if not a.audio_only:
-        if a.draft:
+        if anime:
+            look = ["--fps", a.fps or 24, "--sub", 1, "--workers", a.workers or 8, "--crf", 15] + (["--scale", 0.5, "--fast"] if a.draft else [])
+        elif a.draft:
             look = ["--fps", 30, "--sub", 1, "--scale", 0.5, "--workers", a.workers or 6, "--fast"]
         elif a.ultra:
             look = ["--scale", a.scale or 1, "--adaptive", "--sub", 12, "--workers", a.workers or 6, "--crf", 15]
         else:
             look = ["--adaptive", "--sub", 8, "--workers", a.workers or 8, "--crf", 15]
+        if a.fps and not anime:
+            look = [x for i, x in enumerate(look) if x != "--fps" and (i == 0 or look[i - 1] != "--fps")] + ["--fps", a.fps]
         run(py, HERE / "render.py", "full", *base, *look)
     mix = ["--events", out / "events.json", "--out", out / "mix.wav", "--ui-gain", a.ui_gain if a.ui_gain is not None else (1.0 if a.ultra else 0.85)]
     if a.ultra:

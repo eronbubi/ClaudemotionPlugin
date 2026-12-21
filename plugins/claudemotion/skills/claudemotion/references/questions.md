@@ -16,6 +16,8 @@ The user wants to be asked more. Before any new video, edit, remake or 3D film: 
 - **The one sentence** that must stay. Offer two or three written sentences to choose from.
 - **Format and length** (always asked): 16:9, 9:16, 1:1; seconds. Say what the content needs.
 
+- **Anime** has its own list (`workflow-anime.md`); the voice is asked for every anime video.
+
 ## Round 2: the feeling
 - **Style**, with auto-style as an option (Claude decides and may change the look inside the video); with palettes where the style has them. Not asked after `/auto-style`.
 - **Mood and pace**: calm and precious, dry and precise, loud and fast, funny. Connect it to the music.

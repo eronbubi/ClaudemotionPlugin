@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Anime</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; } canvas { display: block; }</style>
+<!--
+  Anime: a pure seek(t) page at 24 frames a second. The film lives in the folder anime/:
+
+  cast.js      CM.anime.character({...}) for every figure, in window.CAST = { mio, ren }
+  scenes.js    CM.anime.scene('name', F => { ... }), one for every kind of shot
+  plan.js      window.ANIME = {
+                 w: 1920, h: 1080, dur: 24, beat: 0.5,
+                 look: { bloom, tint, tintA, vignette, grain, bars },      compositing for the whole film (a shot can have its own look)
+                 shots: [{
+                   t: 0, scene: 'roof', args: {}, light: 'sunset',          a shot lasts until the next one
+                   cam: { x: [[0, -40], [3, 40, 'ease']], y, s, r },        camera in seconds of the shot; s = zoom
+                   trans: 'cut' | 'dissolve' | 'black' | 'white' | 'whip' | 'wipe' | 'iris' | 'smash', transD, dir,
+                   hits: [{ t, shake, punch, flash, impact, sound }],       blows: shaking, white flash, impact frames
+                   snd: [[t, 'slash', 0.8], ...], still: true,              cues; still switches the breathing of the camera off
+                 }],
+                 lines: [{ who, t, d, text, sub }],                         only without a voice; voice.js replaces them
+                 fadeIn, fadeOut, subs: false, subStyle: { color, line, size, y }
+               }
+  voice.js     written by scripts/anime.py voice: times and mouth shapes
+  layers.js    written by scripts/anime.py layers: the user's own drawings
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@800&family=Shippori+Mincho:wght@800&family=Yuji+Boku&display=block">
+<script src="engine/animekit.js"></script>
+<script src="engine/animeworld.js"></script>
+<script src="engine/animestage.js"></script>
+<script src="anime/voice.js" onerror="void 0"></script>
+<script src="anime/layers.js" onerror="void 0"></script>
+<script src="anime/cast.js"></script>
+<script src="anime/scenes.js"></script>
+<script src="anime/plan.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+const PLAN = window.ANIME, Q = new URLSearchParams(location.search), DPR = window.devicePixelRatio || 1;
+const W = +(Q.get('w') || PLAN.w || 1920), H = +(Q.get('h') || PLAN.h || 1080), cv = document.getElementById('c');
+cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+PLAN.cast = window.CAST || {};
+if (window.ANIME_VOICE) PLAN.lines = window.ANIME_VOICE.map(v => ({ ...v, t: v.start, d: v.seconds }));
+const P = CM.anime.player(PLAN, cv), LAYERS = window.ANIME_LAYERS || {}, files = Object.assign({}, ...Object.values(LAYERS).map(l => l.files));
+window.T = PLAN.dur; window.B = PLAN.beat || 1; window.LOOP = false;
+window.seek = t => P.draw(t); window.soundEvents = () => P.sounds();
+window.ready = Promise.all([CM.anime.ready(PLAN), CM.anime.load(files)]).then(([ok]) => { P.draw(+(Q.get('t') || 0)); return ok; });
+</script>
+</body>
+</html>

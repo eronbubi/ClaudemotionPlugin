@@ -179,8 +179,9 @@ A small history (`~/.claudemotion/history.json`) remembers the last videos, so t
 | **ascii** | ASCII art in two terminal colors, 70 characters | 30 steps a second, characters spin into place | JetBrains Mono | key · type · glitch |
 | **liquidglass** | real refracting glass over flowing silk, three palettes | calm springs, pieces melt together like drops | Inter | glasstap · lens · air |
 | **science** | glowing science diagrams on pure black, color only for meaning | camera glides, dips to white, a magnifying lens, pull-backs | Geist + Silkscreen | snap · swish · slam · impact |
+| **anime** | painted cels, plum ink, two flat tones, halftone dots | held on twos at 24 fps, wind-up, snap, impact frames | M PLUS Rounded 1c + Dela Gothic One | punch · slash · gust |
 
-pixel, paper, terminal, neon, blueprint and ascii come with several palettes (`?palette=gameboy`, `?palette=amber` …).
+pixel, paper, terminal, neon, blueprint, ascii and anime come with several palettes (`?palette=gameboy`, `?palette=amber` …).
 
 Pages use CSS variables (`--ink`, `--accent`, `--surface` …), so one page renders in every style. Adding your own style is one file.
 
@@ -205,9 +206,10 @@ Pages use CSS variables (`--ink`, `--accent`, `--surface` …), so one page rend
 | `/claudemotion:chess <PGN>` | Turns a chess game into a video: Stockfish ratings, badges, trails, win chances, commentary. |
 | `/claudemotion:publish [video]` | Publishes a finished video on YouTube through YouTube Studio in the built-in browser - after asking visibility, title and description. |
 | `/claudemotion:science [edit <package> \| serious] [topic]` | Super Science: an Edit Aura package becomes a 9:16 beat edit of glowing science scenes, invented new for every topic; or a long 16:9 explainer with a Qwen3-TTS voice or subtitles. |
+| `/claudemotion:anime [action \| dialogue \| mood] [story]` | Original 2D anime: characters drawn as code with expressions and lip sync, painted backgrounds, fights, Japanese, English or German voices with subtitles; or your own drawings as moving layers. |
 | `/claudemotion:ultra-max [any request]` | Any video one league higher: creative direction, style frames, hand-built shots, film sound, critique rounds, film blur. |
 | `/claudemotion:auto-style [idea]` | Claude chooses the looks and the moments they change; one video, several styles, twelve transitions. |
-| `/claudemotion:styles [name]` | Shows the twelve styles or sets the project's default. |
+| `/claudemotion:styles [name]` | Shows the thirteen styles or sets the project's default. |
 
 Folders with a `claudemotion.json` load the video-session rules automatically at session start.
 
@@ -232,7 +234,7 @@ Full text: [`references/example-prompt.md`](plugins/claudemotion/skills/claudemo
 
 ```text
 plugins/claudemotion/
-├── commands/                 /claudemotion:setup · :new · :edit · :chess · :science · :ultra-max · :auto-style · :publish · :styles
+├── commands/                 /claudemotion:setup · :new · :edit · :chess · :science · :anime · :ultra-max · :auto-style · :publish · :styles
 ├── hooks/                    session-start: loads the rules in video folders
 └── skills/claudemotion/
     ├── SKILL.md              the workflow Claude follows
@@ -248,8 +250,10 @@ plugins/claudemotion/
     │   ├── engine/filmkit.js    springs, camera rigs, type with weight
     │   ├── engine/director.js   several styles in one video, twelve transitions
     │   ├── engine/sciencekit.js  Super Science: scene library, camera glides, white dips, lens, pull-backs
+    │   ├── engine/animekit.js · animeworld.js · animestage.js  anime: figures, backgrounds, effects, player
+    │   ├── anime.html        anime page, example film in anime-examples/
     │   ├── science.html      Super Science page (edit and serious)
-    │   ├── engine/styles/    liquidglass · standard · drawn · glass · funny · pixel · paper · terminal · neon · blueprint · ascii · science
+    │   ├── engine/styles/    liquidglass · standard · drawn · glass · funny · pixel · paper · terminal · neon · blueprint · ascii · science · anime
     │   ├── demo.html         a complete example page
     │   └── edit.html         an example edit page
     └── scripts/
@@ -265,6 +269,7 @@ plugins/claudemotion/
         ├── finish.py         render, sound, mix, mux, small copy and check in one command (--ultra: film blur)
         ├── autostyle.py      moments for style changes, a check and a report
         ├── science.py        Super Science plans: Edit Aura package → shots, script → shots, voice
+        ├── anime.py          voices with lip sync, own drawings as layers, ambience and music bed
         ├── chess_game.py     finds Stockfish, rates every move of a PGN
         ├── mux.py            picture + sound → final MP4
         └── history.py        remembers past concepts so the next video is different

@@ -38,6 +38,15 @@
 - **Dark glass looked gray.** A white tint of 0.05 is light gray in linear light on black; the dark palette uses 0.014.
 - **Director pages open from the file system** cannot reach their frames (each file is its own origin). `render.py` and `critique.py` set the flag; to look at one by hand, serve the folder.
 
+## Anime
+- **Limbs like noodles, knobs on the shoulders, a fringe over the eyes**: all seen on the first character sheets. Look at the sheet large before writing scenes.
+- **A blown strand of hair crossed the face** in wind. Side hair now only blows away from the face; own hair shapes need the same rule.
+- **A white flash on top of impact frames** washed them out to gray. A hit with `impact` starts its flash after the impact frames.
+- **Speed lines that fly to the left vanished** after a second: `%` keeps the sign in JavaScript. Use `((v % m) + m) % m` for everything that wraps.
+- **The voice laughed first** and said the short line one second later. Longer lines and calm instructions help; `anime.py check` prints what was heard.
+- **Lightning flashed too often.** Two white flashes half a second apart plus bolts gave four hard light changes in one second. Stay at three or fewer full-frame light changes per second (photosensitive viewers); `critique.py` reports more.
+- **Motion blur ruins it.** Anime pages render at 24 fps with one subframe; `finish.py` does this by itself.
+
 ## Super Science
 - **A cut on every arrow is not the reference.** The user wanted the smooth changes of the reference video. Frame by frame it has one change per beat but only three hard cuts in seven seconds: the camera glides inside a scene, the picture burns out to white, a lens grows out of the middle, a scene shrinks into the next one. `science.py aura` now groups arrows into chapters and uses glides, dips, the lens and pull-backs; hard cuts only where an arrow asks for one.
 - **Every Edit Aura transition arrow says "zoom".** The app sets it by default, so it is read as "a change here", not as a zoom-through.

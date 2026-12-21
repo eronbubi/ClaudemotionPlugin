@@ -349,6 +349,80 @@ def grain(n=11, dur=0.36, seed=4):
     return norm(out)
 
 
+# ---------- anime: blows, blades, power. All noise and body, no melody ----------
+def punch(f=88, seed=1):
+    """A blow: a cloth-like snap, a body that drops in pitch, a short crack of air."""
+    r, n = np.random.default_rng(seed), int(0.42 * SR)
+    t = np.arange(n) / SR
+    body = np.sin(2 * np.pi * (f * t + f * 0.9 * 0.05 * (1 - np.exp(-t / 0.05)))) * np.exp(-t / 0.075)
+    crack = band(n, 700, 5200) * np.exp(-t / 0.018)
+    mid = band(n, 180, 900) * np.exp(-t / 0.05)
+    return norm(body + 0.75 * norm(crack) * np.exp(-t / 0.03) + 0.5 * norm(mid) * np.exp(-t / 0.07) + 0.05 * r.normal(size=n) * np.exp(-t / 0.01))
+
+
+def slash(dur=0.34, lo=2400, hi=9500):
+    """A blade through air: a thin hiss that rises fast and falls slowly, with a steel edge of noise."""
+    n = int(dur * SR)
+    u = np.arange(n) / n
+    env = np.where(u < 0.16, (u / 0.16) ** 2, np.exp(-(u - 0.16) * 5.5))
+    return norm(norm(band(n, lo, hi)) * env + 0.45 * norm(band(n, 5200, 6900)) * np.exp(-u * 3.2) * np.minimum(1, u / 0.1))
+
+
+def charge(dur=1.5):
+    """Power gathering: noise that climbs and flutters faster and faster."""
+    n = int(dur * SR)
+    u = np.arange(n) / n
+    fl = 0.62 + 0.38 * np.sin(2 * np.pi * (9 * u + 15 * u ** 2) * dur)
+    return norm((norm(band(n, 90, 420)) * (1 - 0.4 * u) + norm(band(n, 500, 3600)) * u ** 1.6) * fl * u ** 1.3 * np.minimum(1, (1 - u) / 0.02))
+
+
+def burst(dur=1.1):
+    """Power let go: a wide front of air with a low push."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    return norm(norm(band(n, 120, 3200)) * np.exp(-t / 0.2) + 0.9 * np.sin(2 * np.pi * (46 * t + 2.4 * (1 - np.exp(-t / 0.08)))) * np.exp(-t / 0.3) + 0.3 * norm(band(n, 3000, 9000)) * np.exp(-t / 0.09))
+
+
+def spark(seed=3, dur=0.5):
+    """Electricity: short irregular crackles."""
+    r, n = np.random.default_rng(seed), int(dur * SR)
+    out, i = np.zeros(n), 0
+    while i < n - 900:
+        k = int(r.uniform(90, 620))
+        k = min(k, n - i)
+        out[i:i + k] += r.normal(size=k) * np.exp(-np.arange(k) / (k * 0.25)) * r.uniform(0.3, 1)
+        i += int(r.uniform(240, 2600))
+    return norm(hp(out, 1500) * (1 - np.arange(n) / n) ** 0.6)
+
+
+def debris(seed=5):
+    """Stones that fall after a hit."""
+    r, out = np.random.default_rng(seed), np.zeros(int(1.0 * SR))
+    for k in range(16):
+        c, i = tap(r.uniform(240, 900), r.uniform(0.008, 0.024), 0.85, 3600, 0.12), int((r.random() ** 1.5) * 0.85 * SR)
+        out[i:i + len(c)] += c[:len(out) - i] * r.uniform(0.25, 1) * (1 - i / len(out))
+    return norm(out)
+
+
+def step(f=150, seed=1):
+    n = int(0.16 * SR)
+    t = np.arange(n) / SR
+    return norm(0.8 * np.sin(2 * np.pi * f * t) * np.exp(-t / 0.018) + 0.7 * norm(band(n, 500, 3000)) * np.exp(-t / 0.028) + 0.25 * norm(band(n, 2500, 7000)) * np.exp(-np.maximum(0, t - 0.03) / 0.02) * (t > 0.03))
+
+
+def gust(dur=1.3):
+    n = int(dur * SR)
+    u = np.arange(n) / n
+    return norm((norm(band(n, 160, 900)) + 0.4 * norm(band(n, 900, 3800))) * np.sin(np.pi * u ** 0.7) ** 1.6)
+
+
+def heart():
+    n = int(0.62 * SR)
+    t = np.arange(n) / SR
+    beat = lambda t0, f, g: np.where(t > t0, np.sin(2 * np.pi * f * (t - t0)) * np.exp(-np.maximum(0, t - t0) / 0.055) * g, 0)
+    return norm(beat(0, 52, 1) + beat(0.21, 44, 0.75) + 0.1 * norm(band(n, 80, 300)) * np.exp(-t / 0.05))
+
+
 def crush(s, rate=9000, bits=4):
     """8-bit version of a sound: held samples at a low rate, few volume steps. The envelope is
     followed first, so quiet tails keep their steps instead of vanishing. No new tone is added."""
@@ -383,6 +457,13 @@ BANK = {
     "glasstap": [(glasstap(2100), 0.15), (glasstap(1740, 0.07), 0.16), (glasstap(2480, 0.05), 0.14), (glasstap(1930, 0.055), 0.15)],
     "cloth": [(cloth(), 0.20), (cloth(0.28), 0.18), (cloth(0.42), 0.20)],
     "boom": [(boom(40), 0.66), (boom(46, 0.7), 0.6), (boom(36, 0.3), 0.66)],
+    # anime
+    "punch": [(punch(88, 1), 0.62), (punch(76, 2), 0.64), (punch(98, 3), 0.58)],
+    "slash": [(slash(), 0.30), (slash(0.28, 2900, 11000), 0.28), (slash(0.42, 1900, 8200), 0.30)],
+    "charge": (charge(), 0.34), "burst": (burst(), 0.60), "debris": [(debris(5), 0.26), (debris(8), 0.26)],
+    "spark": [(spark(3), 0.20), (spark(9), 0.20), (spark(4, 0.3), 0.22)],
+    "step": [(step(150, 1), 0.26), (step(132, 2), 0.26), (step(168, 3), 0.24)],
+    "gust": [(gust(), 0.22), (gust(1.7), 0.22)], "heart": (heart(), 0.55),
     # families
     "pop": [(tap(820), 0.30), (snap(), 0.28), (paper(), 0.26), (tink(), 0.15), (tap(1250, 0.01, 0.9), 0.28),
             (swish(0.14), 0.15), (typekey(), 0.24), (tap(560, 0.022, 0.5), 0.32)],

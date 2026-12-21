@@ -197,6 +197,8 @@ def main():
                 for r in big[i + 1:]:
                     if q["s"] == r["s"] or q["s"] in r["s"] or r["s"] in q["s"]:
                         continue
+                    if len(q["s"].strip()) <= 1 and len(r["s"].strip()) <= 1:   # letters of one word drawn one by one (italics lean into each other)
+                        continue
                     ix = min(q["x1"], r["x1"]) - max(q["x0"], r["x0"])
                     # boxes of type are taller than its ink: compare the middle 70 %
                     iy = min(q["y1"] - 0.15 * (q["y1"] - q["y0"]), r["y1"] - 0.15 * (r["y1"] - r["y0"])) - max(q["y0"] + 0.15 * (q["y1"] - q["y0"]), r["y0"] + 0.15 * (r["y1"] - r["y0"]))
@@ -289,7 +291,7 @@ def main():
     rep.sort(key=lambda r: (order[r["level"]], r["start"]))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "critique.json").write_text(json.dumps(dict(min_px=round(min_px, 1), seconds=round(T, 2), filled=round(float(f.mean()), 3), life=round(float(np.median(lf)), 3), movers=float(np.median(mo)), findings=rep), indent=1, ensure_ascii=False), encoding="utf-8")
+    (out / "critique.json").write_text(json.dumps(dict(min_px=round(min_px, 1), seconds=round(T, 2), filled=round(float(f.mean()), 3), life=round(float(np.median(lf)), 3), movers=float(np.median(mo)), life_curve=[[round(float(t), 2), round(float(l), 3), int(m)] for t, l, m in zip(ts[1:], lf, mo)], findings=rep), indent=1, ensure_ascii=False), encoding="utf-8")
     marks.sort(key=lambda m: order[m[0]])
     if marks:
         sel, iw, ih = marks[:12], W // 3, H // 3
