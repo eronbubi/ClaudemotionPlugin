@@ -36,6 +36,20 @@ def probe(f):
     return float(d["format"]["duration"]), int(d["format"]["size"]), v["width"], v["height"], v["avg_frame_rate"]
 
 
+def gate(a):
+    """The full render waits until the questions are answered and the critique rounds are done (brief.py)."""
+    if a.draft or a.audio_only:
+        return
+    if a.no_gate:
+        print(f"GATE SKIPPED: {a.no_gate} (say this in the report)")
+        return
+    if not Path("brief.json").exists():
+        sys.exit("no brief.json: run `brief.py start --kind ...` and settle the film first.\nAn older film that is only rendered again: --no-gate \"re-render of a finished film\".")
+    r = subprocess.run([sys.executable, str(HERE / "brief.py"), "check", "render", "--page", a.page, "--out", a.out], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode:
+        sys.exit(r.stdout.strip() + "\n--draft renders a quick look at any time.")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -63,17 +77,24 @@ def main():
     ap.add_argument("--fade-out", type=float, default=1.2)
     ap.add_argument("--lufs", type=float, default=-14)
     ap.add_argument("--audio-only", action="store_true", help="keep the rendered picture, mix and mux again")
+    ap.add_argument("--no-gate", metavar="REASON", help="render although brief.py is not satisfied; the reason goes into the report to the user")
     a = ap.parse_args()
     out = Path(a.out)
+    gate(a)
     base = ["--page", a.page, "--mode", a.mode, "--out", a.out] + (["--w", a.w] if a.w else []) + (["--h", a.h] if a.h else []) + (["--query", a.query] if a.query else [])
     py = sys.executable
     run(py, HERE / "render.py", "events", *base)
+    gpu = "gpufilm.js" in Path(a.page).read_text(encoding="utf-8", errors="ignore")   # the page blurs itself on the graphics card
     anime = "animestage.js" in Path(a.page).read_text(encoding="utf-8", errors="ignore")   # held drawings: 24 fps, no blur
     if not a.audio_only:
         if anime:
             look = ["--fps", a.fps or 24, "--sub", 1, "--workers", a.workers or 8, "--crf", 15] + (["--scale", 0.5, "--fast"] if a.draft else [])
         elif a.draft:
             look = ["--fps", 30, "--sub", 1, "--scale", 0.5, "--workers", a.workers or 6, "--fast"]
+        elif gpu:
+            look = ["--sub", 1, "--workers", a.workers or 4, "--crf", 15]
+            q = f"{a.query}&blur={16 if a.ultra else 8}" if a.query else f"blur={16 if a.ultra else 8}"
+            base = [x for i, x in enumerate(base) if x != "--query" and (i == 0 or base[i - 1] != "--query")] + ["--query", q]
         elif a.ultra:
             look = ["--scale", a.scale or 1, "--adaptive", "--sub", 12, "--workers", a.workers or 6, "--crf", 15]
         else:

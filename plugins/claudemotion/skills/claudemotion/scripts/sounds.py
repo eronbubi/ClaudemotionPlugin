@@ -423,6 +423,45 @@ def heart():
     return norm(beat(0, 52, 1) + beat(0.21, 44, 0.75) + 0.1 * norm(band(n, 80, 300)) * np.exp(-t / 0.05))
 
 
+def bubbles(dur, rate, lo, hi, env, rs):
+    """Air rising in water: many tiny bubbles, small ones high and short, each climbing a little in pitch."""
+    x = np.zeros(int(dur * SR) + SR // 8)
+    for q in rs.uniform(0, dur, int(dur * rate)):
+        f = np.exp(rs.uniform(np.log(lo), np.log(hi)))
+        t = np.arange(int(SR * min(0.09, 16 / f))) / SR
+        i = int(q * SR)
+        x[i:i + len(t)] += np.sin(2 * np.pi * f * (t + 1.6 * t * t) + rs.uniform(0, 6)) * np.exp(-t * f * 0.28) * np.minimum(1, t * 3000) * env(q / dur) * rs.uniform(0.2, 1)
+    return x
+
+
+def splash(seed=1, dur=0.8, hi=5200):
+    """Water hits something: a wet front, a low push, bubbles after it. Noise, no tone."""
+    rs = np.random.default_rng(seed)
+    n = int(dur * SR) + SR // 8
+    u = np.arange(n) / (dur * SR)
+    e = np.minimum(1, u * 40) * np.exp(-u * 5.5)
+    k = lambda r: np.interp(np.arange(n), np.linspace(0, n, int(dur * r) + 3), rs.uniform(0.35, 1, int(dur * r) + 3))
+    x = 0.55 * band(n, 500, hi) * k(14) * e + 0.9 * band(n, 110, 420) * k(8) * e
+    return norm(x / np.abs(x).max() + 0.22 * norm(bubbles(dur, 260, 420, 3800, lambda q: np.exp(-q * 3), rs)))
+
+
+def pour(seed=2, dur=1.6):
+    """A thick stream that runs and stops."""
+    rs = np.random.default_rng(seed)
+    n = int(dur * SR) + SR // 8
+    u = np.minimum(1, np.arange(n) / (dur * SR))
+    e = np.clip(u / 0.12, 0, 1) * np.clip((1 - u) / 0.35, 0, 1)
+    k = lambda r: np.interp(np.arange(n), np.linspace(0, n, int(dur * r) + 3), rs.uniform(0.35, 1, int(dur * r) + 3))
+    x = band(n, 90, 620) * k(5) * e + 0.35 * band(n, 600, 3800) * k(9) * e
+    return norm(x / np.abs(x).max() + 0.25 * norm(bubbles(dur, 120, 300, 3200, lambda q: min(1, q / 0.1) * min(1, (1 - q) / 0.3), rs)))
+
+
+def drip(seed=3):
+    """One drop lands."""
+    rs = np.random.default_rng(seed)
+    return norm(splash(seed, 0.22, 6000) * 0.6 + np.pad(norm(bubbles(0.16, 60, 700, 2600, lambda q: 1 - q, rs)), (0, SR))[:len(splash(seed, 0.22, 6000))] * 0.6)
+
+
 def crush(s, rate=9000, bits=4):
     """8-bit version of a sound: held samples at a low rate, few volume steps. The envelope is
     followed first, so quiet tails keep their steps instead of vanishing. No new tone is added."""
@@ -464,6 +503,9 @@ BANK = {
     "spark": [(spark(3), 0.20), (spark(9), 0.20), (spark(4, 0.3), 0.22)],
     "step": [(step(150, 1), 0.26), (step(132, 2), 0.26), (step(168, 3), 0.24)],
     "gust": [(gust(), 0.22), (gust(1.7), 0.22)], "heart": (heart(), 0.55),
+    # water
+    "splash": [(splash(1), 0.40), (splash(4, 0.6, 3800), 0.38), (splash(7, 1.1, 7000), 0.42)],
+    "pour": [(pour(2), 0.26), (pour(5, 2.2), 0.26)], "drip": [(drip(3), 0.20), (drip(6), 0.20), (drip(9), 0.18)],
     # families
     "pop": [(tap(820), 0.30), (snap(), 0.28), (paper(), 0.26), (tink(), 0.15), (tap(1250, 0.01, 0.9), 0.28),
             (swish(0.14), 0.15), (typekey(), 0.24), (tap(560, 0.022, 0.5), 0.32)],

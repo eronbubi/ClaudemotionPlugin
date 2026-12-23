@@ -41,7 +41,7 @@ else:
     a, b = os.environ.get("CMB_FRAMES", f"{sc.frame_start}-{sc.frame_end}").split("-")
     sc.frame_start, sc.frame_end = int(a), int(b)
     sc.render.image_settings.file_format = "PNG"
-    sc.render.image_settings.color_depth = "8"
+    sc.render.image_settings.color_depth = os.environ.get("CMB_DEPTH", "8")
     sc.render.image_settings.compression = 15
     sc.render.filepath = os.path.join(out, "f######")
     sc.render.use_overwrite = os.environ.get("CMB_RESUME") != "1"

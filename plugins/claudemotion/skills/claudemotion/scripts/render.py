@@ -77,7 +77,7 @@ def wants_gpu():
         html = Path(A.page).read_text(encoding="utf-8", errors="ignore")
     except OSError:
         return False
-    if "three.bundle.js" in html or "glass.stage(" in html or "director.js" in html:
+    if "three.bundle.js" in html or "glass.stage(" in html or "director.js" in html or "gpufilm.js" in html:
         return True
     m = re.search(r"(?:^|&)style=([\w-]+)", A.query or "") or re.search(r"<html[^>]*data-style=[\"']([\w-]+)", html)
     return bool(m and m.group(1) in ("pixel", "liquidglass", "liquid-glass"))
@@ -98,11 +98,11 @@ def gl_args():
 
 
 def file_args():
-    """The looks of edit.js read the pixels of footage frames, and a director page drives other pages in frames;
-    Chromium blocks both for file:// by default."""
+    """The looks of edit.js read the pixels of footage frames, a director page drives other pages in frames and
+    liquidkit.js reads its simulation; Chromium blocks all three for file:// by default."""
     try:
         html = Path(A.page).read_text(encoding="utf-8", errors="ignore")
-        return ["--allow-file-access-from-files"] if "footage/footage.js" in html or "director.js" in html else []
+        return ["--allow-file-access-from-files"] if any(k in html for k in ("footage/footage.js", "director.js", "liquidkit.js")) else []
     except OSError:
         return []
 

@@ -3,7 +3,7 @@ description: Show the thirteen Claudemotion styles, or set the project's default
 argument-hint: [standard|drawn|glass|funny|pixel|paper|terminal|neon|blueprint|ascii|science|liquidglass|anime]
 ---
 
-If "$ARGUMENTS" names a style (standard, drawn, glass, funny, pixel, paper, terminal, neon, blueprint, ascii, science, liquidglass, anime) and the current folder has a `claudemotion.json`, set its "style" field to that value and confirm in one line.
+If "$ARGUMENTS" names a style (standard, drawn, glass, funny, pixel, paper, terminal, neon, blueprint, ascii, science, liquidglass, anime) and the current folder has a `claudemotion.json`, set its "style" field to that value and confirm in one line (it becomes the first option of the style question, the question is still asked).
 
 Otherwise describe the thirteen styles in one or two lines each, from `${CLAUDE_PLUGIN_ROOT}/skills/claudemotion/references/styles.md`:
 - standard - Dribbble-level UI motion, warm gray, black and white, one accent, calm springs

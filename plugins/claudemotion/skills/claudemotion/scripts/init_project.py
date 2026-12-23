@@ -1,13 +1,14 @@
 """Set up a folder as a Claudemotion video project.
 
-  python init_project.py [folder] [--style standard] [--format short|long|edit|anime] [--output ~/Downloads]
+  python init_project.py [folder] [--style <look>] [--format short|long|edit|3d|anime|chess] [--output ~/Downloads]
 
 Creates (never overwrites existing files):
   claudemotion.json   project settings read by the session hook
   engine/             copy of the engine and all styles
   audio/  out/        song files and render output
   footage/            edit format only: clips unpacked by scripts/footage.py
-  demo.html / edit.html  a working example page (edit.html for the edit format)
+  video.html          an empty sheet (templates/start.html); edit.html for the edit format
+  brief.json          the open questions of the film (scripts/brief.py); page code waits until they are settled
   3d format: video.html from templates/3d-film.html (Blender shots cut with titles),
              3d.html (the three.js example), shots/ renders/ footage/ assets3d/
   anime format: video.html from templates/anime.html, anime/ with the example film (cast, scenes, plan, voice, sound)
@@ -24,7 +25,7 @@ STYLES = sorted(p.stem for p in (SKILL / "templates" / "engine" / "styles").glob
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder", nargs="?", default=".")
-    ap.add_argument("--style", default="standard", choices=STYLES)
+    ap.add_argument("--style", choices=STYLES, help="only if the user named one; otherwise the style is asked for every film")
     ap.add_argument("--format", default="short", choices=["short", "long", "edit", "chess", "3d", "anime"])
     ap.add_argument("--output", default=str(Path.home() / "Downloads"))
     a = ap.parse_args()
@@ -47,17 +48,21 @@ def main():
     for d in ["audio", "out"] + extra:
         (root / d).mkdir(exist_ok=True)
     src, name = {"edit": ("edit.html", "edit.html"), "chess": ("chess.html", "video.html"),
-                 "3d": ("3d-film.html", "video.html"), "anime": ("anime.html", "video.html")}.get(a.format, ("demo.html", "demo.html"))
-    demo = root / name
-    if not demo.exists():
-        shutil.copy(SKILL / "templates" / src, demo)
-        print("copied:", demo)
+                 "3d": ("3d-film.html", "video.html"), "anime": ("anime.html", "video.html")}.get(a.format, ("start.html", "video.html"))
+    page = root / name
+    if not page.exists():
+        shutil.copy(SKILL / "templates" / src, page)
+        print("copied:", page)
     if a.format == "3d" and not (root / "3d.html").exists():
         shutil.copy(SKILL / "templates" / "3d.html", root / "3d.html")
         print("copied:", root / "3d.html")
     if a.format == "anime" and not (root / "anime").exists():
         shutil.copytree(SKILL / "templates" / "anime-examples" / "first-light", root / "anime")
         print("copied:", root / "anime")
+    if not (root / "brief.json").exists():
+        import subprocess
+        import sys
+        subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "brief.py"), "start", "--kind", a.format], cwd=root, check=True)
     print("project ready:", root)
 
 

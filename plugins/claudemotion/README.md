@@ -6,17 +6,34 @@ Motion-graphics videos as code. Claude plans the video with you, builds a web pa
 
 | Command | What it does |
 |---|---|
-| `/claudemotion:setup [style] [short\|long]` | Checks Python, numpy, Pillow, Playwright/Chromium and ffmpeg, then sets up the current folder as a video project (`claudemotion.json`, `engine/`, `audio/`, `out/`, `demo.html`). |
-| `/claudemotion:new <idea>` | Starts a video: asks the open questions, analyzes the song, shows the plan on the beat grid or timeline, then builds and renders. |
+| `/claudemotion:setup [short\|long\|edit\|3d\|anime] [style]` | Checks Python, numpy, Pillow, Playwright/Chromium and ffmpeg, then sets up the current folder as a video project (`claudemotion.json`, `engine/`, `audio/`, `out/`, an empty `video.html` and `brief.json`). |
+| `/claudemotion:new <idea>` | Starts a 2D video: asks in two to three rounds (the style as its own question), offers contrasting concepts with a signature shot, shows the plan, then builds it in style frames and critique rounds. |
 | `/claudemotion:3d <idea>` | A 3D video: photoreal product films rendered with Blender (Cycles), shot by shot like an Apple film, or fast 3D motion with three.js. |
 | `/claudemotion:remake <video> <your product>` | Takes a reference video apart (cuts, keyframes, camera moves, colors) and rebuilds it shot by shot with your product, words and colors. |
 | `/claudemotion:science [edit <package> \| serious] [topic]` | Super Science: an Edit Aura package becomes a 9:16 beat edit of glowing science scenes, or a topic becomes a long 16:9 explainer with voice or subtitles. |
 | `/claudemotion:anime [action \| dialogue \| mood] [story]` | Original 2D anime: characters as code with expressions and lip sync, painted backgrounds, fights, subtitles, or your own drawings as moving layers. |
-| `/claudemotion:ultra-max [any request]` | Any video one league higher: creative direction, three style frames, hand-built shots, film sound, critique rounds, film blur. |
+| `/claudemotion:ultra-max [any request]` | Any video one league higher: three signature shots, a bar of 9, more critique rounds, a second reviewer, film sound, film blur. |
 | `/claudemotion:auto-style [idea]` | Claude decides which looks the video has and when they change; the looks are joined by a director page. |
 | `/claudemotion:styles [name]` | Describes the styles or sets the project's default style. |
 
 The `claudemotion` skill also triggers on plain requests like "make a launch video" or "mach ein Video".
+
+## How a film is held to the bar
+
+`scripts/brief.py` keeps the contract of every film in `brief.json`: what you decided, the direction, the plan, three style frames and the critique rounds.
+
+- While a question is open, a hook refuses to write page code.
+- `finish.py` refuses the full render until at least two critique rounds are recorded, every score is 8 or higher (after four rounds it delivers anyway, and Claude names what stayed low), and `critique.py` has no open "must" for the current page.
+- `--draft` renders a quick look at any time. `brief.py start --quick` is for a fast draft you asked for. `finish.py --no-gate "<reason>"` renders a finished film again.
+
+The scores come from Claude looking at its own frames. The gate makes sure that the rounds are recorded, it cannot prove that a film is good.
+
+## Techniques for the signature shot
+
+- **Swarm** (`engine/swarmkit.js`): up to a million dots that form every picture of a film, moved on the GPU.
+- **Liquid** (`scripts/liquid.py`, `engine/liquidkit.js`): a real 2D fluid simulation with drops, jets, obstacles and words, in five looks.
+- **GPU stage** (`engine/gpufilm.js`): a WebGL stage for your own shaders with film blur in one screenshot per frame.
+- **Kaggle** (`scripts/kaggle_blender.py`): long Blender films on Kaggle's GPUs, in private notebooks of your own account.
 
 ## Formats
 
@@ -48,10 +65,10 @@ When a video starts, Claudemotion asks whether it should contain footage: none, 
 
 ## Requirements
 
-Python 3.9+, `pip install numpy pillow playwright`, `python -m playwright install chromium`, ffmpeg with libx264 on PATH, Node.js (for the session hook), internet access for Google Fonts during rendering. For photoreal 3D: Blender 4.2+ and ideally an NVIDIA RTX GPU (OptiX). three.js r187 and opentype.js are bundled (MIT, `engine/3d/LICENSES.txt`).
+Python 3.9+, `pip install numpy pillow playwright`, `python -m playwright install chromium`, ffmpeg with libx264 on PATH, Node.js (for the hooks), `numba` and `scipy` for the liquid simulation, internet access for Google Fonts during rendering. For photoreal 3D: Blender 4.2+ and ideally an NVIDIA RTX GPU (OptiX). three.js r187 and opentype.js are bundled (MIT, `engine/3d/LICENSES.txt`).
 
-## Session hook
+## Hooks
 
-In a folder that has `claudemotion.json`, a SessionStart hook loads the video-session rules (ask first, plan on the grid, review before rendering, deliver to the output folder). Elsewhere it does nothing.
+In a folder that has `claudemotion.json`, a SessionStart hook loads the video-session rules (ask first, plan on the grid, review before rendering, deliver to the output folder). Elsewhere it does nothing. A PreToolUse hook holds back `.html`, `.js` and `.py` files in such a folder while its `brief.json` has open questions; folders without a `brief.json` are not affected.
 
 Finished videos go to the output folder in `claudemotion.json` (default: your Downloads folder).

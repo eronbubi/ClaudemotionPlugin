@@ -15,4 +15,4 @@ Follow `references/workflow-anime.md`.
 6. Look at frames of every shot and every hit, run `critique.py`, then `finish.py` (24 fps, no blur, automatic for anime pages).
 7. Deliver to Downloads, record the video with `history.py add`, and ask the YouTube publish questions.
 
-"ultra-max" in the request adds `references/ultra-max.md`. The bar in `references/quality.md` always applies.
+"ultra-max" in the request adds `references/ultra-max.md`. `references/ambition.md` and `references/quality.md` apply to every video: a signature shot, three style frames, at least two critique rounds. `scripts/brief.py` keeps the open questions and the rounds, and `finish.py` does not render before it is satisfied.

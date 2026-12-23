@@ -1,0 +1,14 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Liquid: technique example</title>
+<style>html, body { margin: 0; background: #dfe9f5; overflow: hidden; }</style></head><body>
+<script src="engine/filmkit.js"></script><script src="engine/gpufilm.js"></script><script src="engine/liquidkit.js"></script><script src="liquid/scene.js"></script>
+<script>
+'use strict';
+/* Shows how liquidkit.js works. First: python scripts/liquid.py example liquid/scene.json, then liquid.py run liquid/scene.json.
+   Read it for the technique and invent your own scene: never deliver this film. */
+const Q = new URLSearchParams(location.search), F = CM.film, S = CM.gpu.stage(1080, 1920), L = CM.liquid(S, 'liquid/', 'scene', { look: Q.get('look') || 'ice' }), hit = L.info.targets.length ? L.info.targets[0].t + 0.45 : 1e9;
+window.T = L.info.frames / 60; window.B = 0.5; window.LOOP = false;
+window.seek = t => S.film(t, (t, dst) => L.draw(t, dst, { cam: [0, 0, 1 + 0.03 * F.ramp(t, 0, T, 'inout')], ripple: { x: 540, y: 960, t: hit, power: 6 }, shine: t > hit + 0.4 ? F.ramp(t, hit + 0.4, hit + 1.6, 'linear') : undefined }));
+window.soundEvents = () => [{ t: 0.35, type: 'splash', gain: 0.5 }, { t: 0.4, type: 'pour', gain: 0.4 }, { t: hit - 0.4, type: 'pour', gain: 0.35 }, { t: hit, type: 'splash', gain: 0.6 }];
+window.ready = L.ready;
+</script></body></html>

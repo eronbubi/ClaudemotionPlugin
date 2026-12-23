@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Untitled film</title>
+<!-- An empty sheet on purpose: no button, no card, no cursor. The film comes from direction.md and brief.json.
+     Kits, load what the film needs:
+       engine/filmkit.js      motion and type with weight, camera rigs        CM.film.*
+       engine/gpufilm.js      WebGL stage with film blur on the GPU           CM.gpu.stage
+       engine/swarmkit.js     up to a million dots that form every picture    templates/swarm.html
+       engine/liquidkit.js    a real fluid simulation (scripts/liquid.py)     templates/liquid.html
+       engine/glasskit.js     refracting glass     engine/pixelkit.js, asciikit.js, sciencekit.js  their own worlds
+       engine/engine.js + engine/styles/*.js       interface motion: the morphing shape, cursor, springs (templates/demo.html) -->
+<style>html, body { margin: 0; overflow: hidden; background: #111; } #stage { position: absolute; left: 0; top: 0; overflow: hidden; }</style></head>
+<body><div id="stage"></div>
+<script src="engine/filmkit.js"></script>
+<script>
+'use strict';
+const Q = new URLSearchParams(location.search), LONG = Q.get('mode') === 'long', W = +(Q.get('w') || (LONG ? 1920 : 1440)), H = +(Q.get('h') || (LONG ? 1080 : 1440)), F = CM.film;
+const stage = document.getElementById('stage'); stage.style.width = W + 'px'; stage.style.height = H + 'px';
+
+/* the renderer reads these: T = length in seconds, B = seconds per unit (a beat, or 1), LOOP */
+window.T = 30; window.B = 1; window.LOOP = false;
+
+/* every pixel is a pure function of t: no timers, no CSS transitions, no state between frames */
+window.seek = t => { };
+window.soundEvents = () => [];
+window.ready = document.fonts.ready.then(() => { seek(0); return true; });
+</script></body></html>

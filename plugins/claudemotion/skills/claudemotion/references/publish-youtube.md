@@ -1,6 +1,6 @@
 # Publishing to YouTube
 
-After a video is delivered, Claudemotion offers to publish it on YouTube through YouTube Studio in the app's built-in browser. The user's standing wish: publish every finished video unless they answer "no" to the publish questions. The questions are the approval for that one video; never publish a video whose questions were not answered in this session, and never carry an answer over to the next video.
+After a video is delivered, Claudemotion offers to publish it on YouTube through YouTube Studio in the app's built-in browser. The questions are asked after every finished video. They are the approval for that one video; never publish a video whose questions were not answered in this session, and never carry an answer over to the next video.
 
 ## 1. Ask (AskUserQuestion, one call)
 
