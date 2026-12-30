@@ -47,12 +47,20 @@ KINDS = {   # what a format asks on top, and what its own material or workflow a
     "new": (CORE, {}), "long": (CORE, {}), "short": (CORE, {}),
     "3d": ([k for k in CORE if k != "style"], {"look": "dark or light studio, materials, one light", "product": "proportions, finishes, facts, a model or logo if there is one"}),
     "anime": ([k for k in CORE if k not in ("style", "footage")], {"figures": "figures as code or from the user's images", "world": "place, time of day, weather"}),
+    "anime-fight": ([k for k in CORE if k not in ("style", "footage", "concept")], {
+        "fighters": "who against whom, and which version of each (moment of the story, form)", "world": "place, time of day, what can be destroyed",
+        "outcome": "the ending, chosen from the three or more that storyroom.py show lists, the honest favourite first",
+        "cast": "the original figures that are drawn: names, silhouettes, colors, own power names"}),
+    "anime-story": ([k for k in CORE if k not in ("style", "footage")], {
+        "figures": "the original figures: names, looks, what binds them, from which two worlds they come if worlds collide", "world": "places, time of day, weather, the one rule of this world",
+        "turn": "what the main figure believes at the start and no longer believes at the end"}),
     "edit": ([k for k in CORE if k != "reference"], {"cut": "what stays, what goes, pacing", "captions": "captions or none"}),
     "remake": (["purpose", "format", "length", "style", "music", "voice", "footage", "words", "must", "ending"], {"swap": "what replaces the product, names and facts of the reference"}),
     "science": (["purpose", "sentence", "format", "length", "music", "voice", "words", "must", "ending"], {"depth": "beat edit or serious explainer, how deep"}),
     "chess": (["format", "length", "music", "voice", "words", "ending"], {}),
     "neonplot": (["length", "style", "music", "voice", "words", "ending"], {}),
 }
+ROOM = {"anime-fight": "fight", "anime-story": "story"}   # kinds that need a dossier or a story before page code
 DIRECT = {
     "object": "one thing that carries the film from the first to the last frame",
     "rule": "one visual law that is never broken",
@@ -85,6 +93,9 @@ def open_build(b):
     miss = [f"ask: {k} - {why}" for k, why in wanted(b).items() if k not in b["answers"]]
     if not b.get("quick"):
         miss += [f"direct: {k} - {why}" for k, why in DIRECT.items() if not b["direction"].get(k)]
+    if b["kind"] in ROOM:
+        import storyroom
+        miss += ["storyroom: " + m for m in storyroom.problems(ROOM[b["kind"]])]
     if not b.get("plan"):
         miss.append("plan: show the shot table and get the user's yes (brief.py plan --from user)")
     return miss
@@ -109,6 +120,9 @@ def open_render(b, page=None, out="out"):
         low = {k: v for k, v in r[-1]["scores"].items() if v < bar}
         if low:
             miss.append("scores: below " + str(bar) + " in the last round: " + ", ".join(f"{k} {v}" for k, v in low.items()) + "; rebuild those shots, then score again")
+    if b["kind"] in ROOM:
+        import storyroom
+        miss += ["film: " + m for m in storyroom.film_problems()]
     crit = Path(out) / "critique.json"
     if not crit.exists():
         miss.append("critique: run scripts/critique.py on the page")

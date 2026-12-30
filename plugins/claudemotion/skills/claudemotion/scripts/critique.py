@@ -8,6 +8,7 @@ checks what eyes miss on small contact sheets:
   text     too small to read, cut off by the frame, two texts on top of each other, gone before it can be read
   frame    mostly empty pictures, nothing moving for too long
   rhythm   everything starting at once, flashes that hurt (more than 3 a second)
+  figures  (anime) fighters who stand in a pose instead of moving: the slide-show look
   color    too many loud colors at once, glow on everything
 Text is measured where it is drawn: HTML, SVG and canvas, also inside the frames of a director page.
 
@@ -108,6 +109,34 @@ def regions(mask):
     return n
 
 
+FIGHT = """([a, b, n]) => { const R = [], H = window.ANIME.shots.filter(s => (s.hits || []).some(h => h.sound !== null)); if (H.length < 3) return null;
+  const S = window.ANIME.shots, i0 = S.findIndex(s => s.beat && H.includes(s)), i1 = S.lastIndexOf(H.filter(s => S.slice(S.indexOf(s)).length > 1).pop()), t0 = Math.max(a, S[Math.max(0, i0)].t), t1 = Math.min(b, (S[i1 + 1] || { t: b }).t);
+  for (let t = t0; t < t1; t += 1 / n) { CM.anime.record = []; window.seek(t); R.push([t, CM.anime.record]); } CM.anime.record = null; return R; }"""
+
+
+def fighters(browser, a, ratio, T):
+    """Joints of every figure, 12 times a second, in the shots of a fight. Returns [(time, how much the liveliest figure moved its
+    limbs), ...]; the measure is the mean way of hands, knees, feet and head around the hip, in figure heights per 1/12 s."""
+    pg = browser.new_page(viewport={"width": 480, "height": int(480 * ratio)})
+    pg.goto(Path(a.page).resolve().as_uri() + f"?mode={a.fmt}&w=480&h={int(480 * ratio)}" + (("&" + a.query) if a.query else ""), wait_until="networkidle")
+    pg.evaluate("window.ready")
+    R = pg.evaluate(FIGHT, [a.frm, min(a.to or T, T), 12])
+    pg.close()
+    out, prev = [], {}
+    for t, rec in R or []:
+        now, best = {}, None
+        for q in rec:
+            J = np.array(q["J"], float)
+            now[(q["who"], q["i"])] = (J[:-1] - J[-1]) / (900 * q["s"])
+        for k, J in now.items():
+            if k in prev:
+                best = max(best or 0.0, float(np.linalg.norm(J - prev[k], axis=1).mean()))
+        prev = now
+        if best is not None:
+            out.append((round(t, 3), best))
+    return out
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -206,6 +235,7 @@ def main():
                         area = min((q["x1"] - q["x0"]) * (q["y1"] - q["y0"]), (r["x1"] - r["x0"]) * (r["y1"] - r["y0"]))
                         if ix * iy > lim["overlap"] * area:
                             over.setdefault((q["s"][:32], r["s"][:32]), [[], q, r])[0].append(float(t))
+        stiff = page.evaluate("!!(window.CM && CM.anime && window.ANIME)") and fighters(browser, a, h / w, T)
         browser.close()
 
     st, rep, marks = a.every, [], []
@@ -262,6 +292,16 @@ def main():
     for s0, s1 in spans(tt, st):
         if s1 - s0 + st >= lim["still"]:
             add("should", "dead time", [t for t in tt if s0 <= t <= s1], f"nothing moves for {s1 - s0 + st:.1f} s; a hold needs a slow push or light that travels")
+    if stiff:
+        v = np.array([q for _, q in stiff])
+        held = [t for t, q in stiff if q < 0.010]
+        share = len(held) / len(v)
+        print(f"figures: limbs stand still in {100 * share:.0f} % of the fight (aim: under 15 %), median movement {100 * np.median(v):.1f} % of the body height per 1/12 s")
+        if share > 0.25 and len(v) >= 48:   # a short cutout says nothing about the whole fight
+            add("must", "slide show", [held[len(held) // 2]], f"the fighters hold a pose for {100 * share:.0f} % of the fight; write it with CM.anime.move, a new key every 0.2 to 0.4 s, instead of one pose per shot")
+        for s0, s1 in spans(held, 1 / 12):
+            if s1 - s0 >= 0.5:
+                add("must", "stiff", [t for t in held if s0 <= t <= s1][:1], f"nobody moves a limb for {s1 - s0 + 1 / 12:.1f} s")
     L = np.array(lum)
     jumps = [float(ts[i]) for i in range(1, len(L)) if abs(L[i] - L[i - 1]) > 60]
     for s0, s1 in spans(jumps, st):

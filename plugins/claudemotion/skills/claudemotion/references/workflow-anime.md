@@ -1,8 +1,8 @@
 # Anime: original 2D anime as code
 
-Characters, backgrounds, effects, voices with lip sync and subtitles, all as a pure `seek(t)` canvas page at 24 frames a second. Command: `/claudemotion:anime`. Works for action (shonen), dialogue and quiet mood pieces (slice of life).
+Characters, backgrounds, effects, voices with lip sync and subtitles, all as a pure `seek(t)` canvas page at 24 frames a second. Command: `/claudemotion:anime`. Works for action (shonen), dialogue and quiet mood pieces (slice of life). Fights with a dossier, full stories and "who would win" questions: `anime-fights-stories.md`.
 
-**Original only.** Never draw a character, costume, logo, title or attack name of an existing series, and do not imitate the recognizable look of one. If the user asks for one ("Goku", "like Naruto"), say so once and offer an original hero with the same energy. The user's own drawings and AI pictures are welcome as layers. Never undress or sexualize a character; school characters are drawn as in a children's program.
+**Original only.** Never draw a character, costume, logo, title or attack name of an existing series, and do not imitate the recognizable look of one. If the user asks for one ("Goku", "like Naruto"), say so once and offer an original film; a "who would win" question is answered in words with sources (`anime-fights-stories.md`). The user's own drawings and AI pictures are welcome as layers. Never undress or sexualize a character; school characters are drawn as in a children's program.
 
 ## Questions (AskUserQuestion, two rounds, skip what is known)
 1. **Kind and story**: action, dialogue or mood; what happens in one sentence; what has changed at the end?
@@ -36,7 +36,7 @@ Three figures must be told apart as black silhouettes: hair, build and one acces
 `F.act('ren', pose, { on: 2 })` draws a figure that breathes, blinks and speaks by itself. Pose fields:
 - place: `x, y, s` (size 1 = a head of 200 units; 1080 units = the short side of the frame), `flip`, `anchor: 'feet' | 'head'`, `crop: 'bust' | 'head'`
 - head: `yaw` -1..1, `pitch`, `roll`, `look: [x, y]`, `expr` (`neutral happy laugh soft sad cry angry shout grit determined smirk shock calm asleep shy`, or a blend `['calm', 'shock', 0..1]`), `mouth`, `blink`
-- body: `...CM.anime.pose.<name>()`: `stand relaxed proud walk run dash guard windup punch kick charge cast slashUp slashDown jump fall land sit reach hold think`; `pose.mix(a, b, k)`, `pose.seq(t, [[0, 'dash'], [0.16, 'windup', 'out'], [0.5, 'punch', 'snap']])`
+- body: `...CM.anime.pose.<name>()`: `stand relaxed proud walk run dash guard windup punch kick charge cast slashUp slashDown jump fall land sit reach hold think pockets sign palm lunge crossed hang knocked kneel`; `pose.mix(a, b, k)`, `pose.seq(t, [[0, 'dash'], [0.16, 'windup', 'out'], [0.5, 'punch', 'snap']])`
 - light and air: `light` (`day indoor sunset dusk night neon fire storm`, matching the background), `wind`, `power`, `...CM.anime.lag(path, t)` for hair and cloth that drag behind a movement
 
 Limits: a turn of 1 is a strong three-quarter view; there is no true profile and no back view (use a silhouette, hands, feet or a wide shot). `crop: 'bust'` ends at the waist: in 9:16 the lower edge may show, then leave `crop` out and use `anchor: 'head'`.
@@ -52,10 +52,11 @@ A picture without parts still breathes, sways and moves with the camera, but doe
 
 ## Worlds, effects, letters
 - `CM.anime.world.<place>(F, { time, seed })`: `sky field sea city rooftop street room train forest wasteland`; times `day dawn sunset dusk night storm`. Another `seed` gives other clouds and houses. They are starting points: the main place of a film gets its own painted layers (`CM.anime.paint`, `CM.anime.gouache`, `F.par(depth, fn)`) and something nobody has seen before.
-- `CM.anime.fx`: force `focus streaks rush hit ring slash dust debris bolt orb aura`, air `petals snow embers motes rain rays`, comic marks `mark`. Options stand at the top of each function in `engine/animestage.js`.
-- `CM.anime.text`: `sub` (automatic), `title`, `attack` (slammed attack name), `vertical` (Japanese column), `card` (name card for a figure). Check Japanese text; do not invent words.
+- `CM.anime.fx`: force `focus streaks rush hit ring slash dust debris bolt orb aura`, powers `barrier fuse beam domain shatter splash`, air `petals snow embers motes rain rays`, comic marks `mark`. Options stand at the top of each function in `engine/animestage.js`.
+- `CM.anime.text`: `sub` (automatic), `title`, `attack` (slammed attack name, only when the user asks for it), `vertical` (Japanese column), `card` (name card for a figure), `versus` (split screen of two figures), `facts` (a rule beside a frozen figure). Check Japanese text; do not invent words.
 
 ## Direction: what makes it anime
+- **Fights never hold.** For close combat use `CM.anime.move` and the rules in `anime-fights-stories.md`; the next two points are for dialogue, mood and single big attacks.
 - **Limited animation is a choice.** Figures on twos (`on: 2`), hits and dashes on ones, backgrounds and camera on ones. Held poses with moving hair, cloth, light and air look better than a body that wobbles all the time.
 - **Anticipation, snap, hold.** Wind up 0.15 to 0.3 s, strike in two or three drawings, then hold the end pose and let hair and dust follow.
 - **The hit**: `hits: [{ t, impact: 4, shake: 60, punch: 0.1, flash: 0.9, sound: 'punch' }]`: up to four high-contrast frames, then color. One impact per film moment that earns it; three in a row have no force.
@@ -67,4 +68,4 @@ A picture without parts still breathes, sways and moves with the camera, but doe
 
 ## Sound
 `sound.json`: `{"music": {"file", "start", "level", "fadeIn", "fadeOut", "gaps": [[from, to]]}, "ambience": [{"kind", "from", "to", "level"}]}` with `wind rain waves cicadas night city train rumble room`. The music steps back under the voice by itself; a gap of 0.3 to 0.6 s of silence before the biggest hit is worth more than a louder hit.
-Cues for anime: `punch slash charge burst spark debris step gust heart`, plus the normal bank (`cloth whoosh sub boom slam rev shimmer paper`). No tonal beeps. Footsteps, cloth and breath make figures heavy.
+Cues for anime: `punch slash charge burst spark debris step gust heart chain winch saw cord shatter domain splash`, plus the normal bank (`cloth whoosh sub boom slam rev shimmer paper`). No tonal beeps. Footsteps, cloth and breath make figures heavy.

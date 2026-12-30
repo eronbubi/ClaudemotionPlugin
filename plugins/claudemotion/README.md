@@ -11,7 +11,7 @@ Motion-graphics videos as code. Claude plans the video with you, builds a web pa
 | `/claudemotion:3d <idea>` | A 3D video: photoreal product films rendered with Blender (Cycles), shot by shot like an Apple film, or fast 3D motion with three.js. |
 | `/claudemotion:remake <video> <your product>` | Takes a reference video apart (cuts, keyframes, camera moves, colors) and rebuilds it shot by shot with your product, words and colors. |
 | `/claudemotion:science [edit <package> \| serious] [topic]` | Super Science: an Edit Aura package becomes a 9:16 beat edit of glowing science scenes, or a topic becomes a long 16:9 explainer with voice or subtitles. |
-| `/claudemotion:anime [action \| dialogue \| mood] [story]` | Original 2D anime: characters as code with expressions and lip sync, painted backgrounds, fights, subtitles, or your own drawings as moving layers. |
+| `/claudemotion:anime [fight \| story \| who would win \| dialogue \| mood] [idea]` | Original 2D anime: fights planned as a dossier, full stories, researched "who would win" answers, characters as code with expressions and lip sync, painted backgrounds, fights, subtitles, or your own drawings as moving layers. |
 | `/claudemotion:ultra-max [any request]` | Any video one league higher: three signature shots, a bar of 9, more critique rounds, a second reviewer, film sound, film blur. |
 | `/claudemotion:auto-style [idea]` | Claude decides which looks the video has and when they change; the looks are joined by a director page. |
 | `/claudemotion:styles [name]` | Describes the styles or sets the project's default style. |

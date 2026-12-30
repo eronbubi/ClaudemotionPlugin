@@ -34,7 +34,7 @@ Asking is the first step of the film and is not optional. In a project folder `b
 - **Concept**: two or three contrasting ideas, each with its signature shot, opener, turning point and ending (`ambition.md`, `structures.md`, `history.py show`). Each one must be a film you would be proud of; no decoy next to a favorite.
 - **Words**: the exact lines on screen, as a choice between two or three versions; language.
 - **Ending**: the last picture and what is written on it.
-- **Anime** asks for the voice, the figures and the world (`workflow-anime.md`); **3D** for the product, its finishes and the light (`workflow-3d.md`).
+- **Anime** asks for the voice, the figures and the world (`workflow-anime.md`), a fight also for the ending, a full story for what the main figure learns (`anime-fights-stories.md`); **3D** for the product, its finishes and the light (`workflow-3d.md`).
 
 ## After the answers
 1. `brief.py direct`: object, rule, peak, ban, signature, technique.

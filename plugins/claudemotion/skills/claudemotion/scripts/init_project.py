@@ -1,6 +1,6 @@
 """Set up a folder as a Claudemotion video project.
 
-  python init_project.py [folder] [--style <look>] [--format short|long|edit|3d|anime|chess] [--output ~/Downloads]
+  python init_project.py [folder] [--style <look>] [--format short|long|edit|3d|anime|anime-fight|anime-story|chess] [--output ~/Downloads]
 
 Creates (never overwrites existing files):
   claudemotion.json   project settings read by the session hook
@@ -11,6 +11,7 @@ Creates (never overwrites existing files):
   brief.json          the open questions of the film (scripts/brief.py); page code waits until they are settled
   3d format: video.html from templates/3d-film.html (Blender shots cut with titles),
              3d.html (the three.js example), shots/ renders/ footage/ assets3d/
+  anime-fight, anime-story: the same project, but brief.json also asks for the dossier or the story (scripts/storyroom.py)
   anime format: video.html from templates/anime.html, anime/ with the example film (cast, scenes, plan, voice, sound)
 """
 import argparse
@@ -26,9 +27,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder", nargs="?", default=".")
     ap.add_argument("--style", choices=STYLES, help="only if the user named one; otherwise the style is asked for every film")
-    ap.add_argument("--format", default="short", choices=["short", "long", "edit", "chess", "3d", "anime"])
+    ap.add_argument("--format", default="short", choices=["short", "long", "edit", "chess", "3d", "anime", "anime-fight", "anime-story"])
     ap.add_argument("--output", default=str(Path.home() / "Downloads"))
     a = ap.parse_args()
+    kind, a.format = a.format, "anime" if a.format.startswith("anime") else a.format
     root = Path(a.folder).resolve()
     root.mkdir(parents=True, exist_ok=True)
     cfg = root / "claudemotion.json"
@@ -62,7 +64,7 @@ def main():
     if not (root / "brief.json").exists():
         import subprocess
         import sys
-        subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "brief.py"), "start", "--kind", a.format], cwd=root, check=True)
+        subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "brief.py"), "start", "--kind", kind], cwd=root, check=True)
     print("project ready:", root)
 
 
