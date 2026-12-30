@@ -58,6 +58,7 @@ KINDS = {   # what a format asks on top, and what its own material or workflow a
     "remake": (["purpose", "format", "length", "style", "music", "voice", "footage", "words", "must", "ending"], {"swap": "what replaces the product, names and facts of the reference"}),
     "science": (["purpose", "sentence", "format", "length", "music", "voice", "words", "must", "ending"], {"depth": "beat edit or serious explainer, how deep"}),
     "chess": (["format", "length", "music", "voice", "words", "ending"], {}),
+    "chess-edit": (["music", "ending"], {"game": "the PGN and the names of both sides", "labels": "the list of all labels, with the moves the user sees differently", "drops": "which moves get a drop, and the picture before and on each"}),
     "neonplot": (["length", "style", "music", "voice", "words", "ending"], {}),
 }
 ROOM = {"anime-fight": "fight", "anime-story": "story"}   # kinds that need a dossier or a story before page code
@@ -71,7 +72,7 @@ DIRECT = {
 }
 SCORES = ["idea", "first", "composition", "type", "light", "motion", "alive", "transitions", "sound", "original", "ending"]
 FROM = ("user", "file", "delegated")
-NO_FRAMES = ("edit", "chess", "neonplot", "remake")
+NO_FRAMES = ("edit", "chess", "chess-edit", "neonplot", "remake")
 
 
 def load():

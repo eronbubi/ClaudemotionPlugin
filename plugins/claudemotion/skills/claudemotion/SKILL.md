@@ -25,6 +25,7 @@ Videos are web pages whose every pixel is a pure function of time, rendered fram
 - `scripts/brief.py` - the contract of the film: open questions, direction, plan, style frames, critique rounds. A hook holds back page code and `finish.py` holds back the render while it is not satisfied
 - `templates/engine/edit.js` - edit mode: edit decision list, footage player with transitions, punch-ins, speed ramps, word-by-word captions
 - `templates/engine/chess.js` + `templates/chess.html` - chess games: animated board, move trails and quality badges, win chances, commentary feed; data from `scripts/chess_game.py`
+- `templates/engine/chessedit.js` + `templates/chess-edit.html` + `scripts/chess_edit.py` - chess edits: a whole game as a 9:16 music edit in real 3D from above, a status on every move, slow flights that land on the drop, a different picture for every drop; Claude rates the moves, no Stockfish
 - `templates/neonplot.html` + `templates/engine/npchart.js` + `scripts/neonplot.py` - NeonPlot Studio packages (.neonplot.json): charts as pure code from the data in six looks (motion, neon, glass, clean, retro, news), camera moves, event effects, pinned callouts, captions, counters, Qwen3-TTS voiceover
 - 3D: `scripts/blender3d.py` + `scripts/blender/cmb.py` (photoreal shots in Blender: studio, materials, phone, chip, tiles, glass shapes, logos, 3D text, the user's models, camera moves; renders become footage) and `templates/3d-film.html` (cuts the shots, titles on top); `templates/3d.html` + `templates/engine/3d/` (three.js bundle and `cm3d.js`: real-time 3D in the page) with `scripts/pack3d.py` (models, fonts, logos, images for the page)
 - Remake: `scripts/remake.py` (cuts, keyframes, strips, colors and camera motion of a reference video; side-by-side comparison)
@@ -42,6 +43,7 @@ Videos are web pages whose every pixel is a pure function of time, rendered fram
   - `workflow-long.md` - long format 16:9, scenes in seconds, beat sync optional
   - `workflow-edit.md` - edit mode: the user's footage, cut and finished as code
   - `workflow-chess.md` - a chess game (PGN) as a video: Stockfish check, the questions to ask, analysis, commentary
+  - `workflow-chess-edit.md` - a chess game as a hard music edit: labels, drops on special moves, the pictures before and on them
   - `workflow-3d.md` - 3D: Blender product films and three.js motion, the shot grammar of product films, render time
   - `workflow-remake.md` - a reference video remade shot by shot: what is copied and what never is, analysis, shot list, comparison
   - `workflow-science.md` - Super Science: edit style from an Edit Aura package, serious long form with voice or text, the scene catalog

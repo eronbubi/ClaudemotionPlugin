@@ -95,6 +95,14 @@ Paste a game in PGN and Claude turns it into a video: every move rated by Stockf
 /claudemotion:chess 1. e4 c6 2. d4 d5 3. Nc3 dxe4 ...
 ```
 
+### 🔥 Chess edits
+
+The same PGN as a hard music edit in 9:16. Every move lands on a beat and carries its status (Brilliant, Tricky, Best, Book, Miss, Blunder ...). Calm moves run over the quiet part of your song; a special move flies in slow motion and lands on the drop; when the game goes quiet, the music goes back too. Every drop has its own picture: the board melts, rolls, freezes and breaks, flips square by square or falls away. No Stockfish needed: Claude rates the moves and shows you the list first.
+
+```text
+/claudemotion:chess-edit game.pgn song.zip
+```
+
 ### 📺 Straight to YouTube
 
 When a video is done, Claude asks three things - visibility (public, unlisted, private or **no**), title and description - and then publishes it through YouTube Studio in the app's built-in browser. You sign in yourself and drag the file into the upload dialog; Claude fills in the details, walks through the checks, stops if YouTube reports a claim, and hands you the link. Nothing goes live without your answers.
@@ -204,6 +212,7 @@ Pages use CSS variables (`--ink`, `--accent`, `--surface` …), so one page rend
 | `/claudemotion:new <idea>` | Starts a video: questions → song analysis → plan → build → review → render → MP4. |
 | `/claudemotion:edit <clips> <idea>` | Cuts your own footage and finishes it with motion graphics, captions and sound. |
 | `/claudemotion:chess <PGN>` | Turns a chess game into a video: Stockfish ratings, badges, trails, win chances, commentary. |
+| `/claudemotion:chess-edit <PGN> <song>` | Turns a chess game into a 9:16 music edit: a status on every move, drops on the special ones, a different picture for each. |
 | `/claudemotion:publish [video]` | Publishes a finished video on YouTube through YouTube Studio in the built-in browser - after asking visibility, title and description. |
 | `/claudemotion:science [edit <package> \| serious] [topic]` | Super Science: an Edit Aura package becomes a 9:16 beat edit of glowing science scenes, invented new for every topic; or a long 16:9 explainer with a Qwen3-TTS voice or subtitles. |
 | `/claudemotion:anime [fight \| story \| who would win \| dialogue \| mood] [idea]` | Original 2D anime: fights planned as a dossier, full stories, researched "who would win" answers, characters drawn as code with expressions and lip sync, painted backgrounds, fights, Japanese, English or German voices with subtitles; or your own drawings as moving layers. |
@@ -234,7 +243,7 @@ Full text: [`references/example-prompt.md`](plugins/claudemotion/skills/claudemo
 
 ```text
 plugins/claudemotion/
-├── commands/                 /claudemotion:setup · :new · :edit · :chess · :science · :anime · :ultra-max · :auto-style · :publish · :styles
+├── commands/                 /claudemotion:setup · :new · :edit · :chess · :chess-edit · :science · :anime · :ultra-max · :auto-style · :publish · :styles
 ├── hooks/                    session-start: loads the rules in video folders
 └── skills/claudemotion/
     ├── SKILL.md              the workflow Claude follows
@@ -272,6 +281,7 @@ plugins/claudemotion/
         ├── storyroom.py      fights, stories and verdicts as checked files
         ├── anime.py          voices with lip sync, own drawings as layers, ambience and music bed
         ├── chess_game.py     finds Stockfish, rates every move of a PGN
+        ├── chess_edit.py     labels without an engine, moves on the beat, the song rearranged
         ├── mux.py            picture + sound → final MP4
         └── history.py        remembers past concepts so the next video is different
 ```

@@ -1,6 +1,6 @@
 """Set up a folder as a Claudemotion video project.
 
-  python init_project.py [folder] [--style <look>] [--format short|long|edit|3d|anime|anime-fight|anime-story|chess] [--output ~/Downloads]
+  python init_project.py [folder] [--style <look>] [--format short|long|edit|3d|anime|anime-fight|anime-story|chess|chess-edit] [--output ~/Downloads]
 
 Creates (never overwrites existing files):
   claudemotion.json   project settings read by the session hook
@@ -27,7 +27,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder", nargs="?", default=".")
     ap.add_argument("--style", choices=STYLES, help="only if the user named one; otherwise the style is asked for every film")
-    ap.add_argument("--format", default="short", choices=["short", "long", "edit", "chess", "3d", "anime", "anime-fight", "anime-story"])
+    ap.add_argument("--format", default="short", choices=["short", "long", "edit", "chess", "chess-edit", "3d", "anime", "anime-fight", "anime-story"])
     ap.add_argument("--output", default=str(Path.home() / "Downloads"))
     a = ap.parse_args()
     kind, a.format = a.format, "anime" if a.format.startswith("anime") else a.format
@@ -38,7 +38,7 @@ def main():
         print("exists:", cfg)
     else:
         cfg.write_text(json.dumps({"style": a.style, "format": a.format, "output": a.output,
-                                   "fps": 24 if a.format == "anime" else 60, "size": [1920, 1080] if a.format in ("long", "edit", "chess", "3d", "anime") else [1440, 1440]}, indent=2))
+                                   "fps": 24 if a.format == "anime" else 60, "size": [1080, 1920] if a.format == "chess-edit" else [1920, 1080] if a.format in ("long", "edit", "chess", "3d", "anime") else [1440, 1440]}, indent=2))
         print("created:", cfg)
     eng = root / "engine"
     if eng.exists():
@@ -46,10 +46,10 @@ def main():
     else:
         shutil.copytree(SKILL / "templates" / "engine", eng)
         print("copied:", eng)
-    extra = {"edit": ["footage"], "chess": ["chess"], "3d": ["footage", "shots", "renders", "assets3d"]}.get(a.format, [])
+    extra = {"edit": ["footage"], "chess": ["chess"], "chess-edit": ["chess", "aura"], "3d": ["footage", "shots", "renders", "assets3d"]}.get(a.format, [])
     for d in ["audio", "out"] + extra:
         (root / d).mkdir(exist_ok=True)
-    src, name = {"edit": ("edit.html", "edit.html"), "chess": ("chess.html", "video.html"),
+    src, name = {"edit": ("edit.html", "edit.html"), "chess": ("chess.html", "video.html"), "chess-edit": ("chess-edit.html", "video.html"),
                  "3d": ("3d-film.html", "video.html"), "anime": ("anime.html", "video.html")}.get(a.format, ("start.html", "video.html"))
     page = root / name
     if not page.exists():

@@ -84,7 +84,7 @@ def main():
     base = ["--page", a.page, "--mode", a.mode, "--out", a.out] + (["--w", a.w] if a.w else []) + (["--h", a.h] if a.h else []) + (["--query", a.query] if a.query else [])
     py = sys.executable
     run(py, HERE / "render.py", "events", *base)
-    gpu = "gpufilm.js" in Path(a.page).read_text(encoding="utf-8", errors="ignore")   # the page blurs itself on the graphics card
+    gpu = any(k in Path(a.page).read_text(encoding="utf-8", errors="ignore") for k in ("gpufilm.js", "chessedit.js"))   # the page blurs itself on the graphics card
     anime = "animestage.js" in Path(a.page).read_text(encoding="utf-8", errors="ignore")   # held drawings: 24 fps, no blur
     if not a.audio_only:
         if anime:

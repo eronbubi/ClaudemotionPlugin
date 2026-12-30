@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" data-mode="long" data-w="1080" data-h="1920">
+<head>
+<meta charset="utf-8">
+<title>Chess edit</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,800&display=block">
+<script src="engine/3d/three.bundle.js"></script>
+<script src="engine/chessedit.js"></script>
+<script src="chess/edit.js"></script>
+</head>
+<body>
+<script>
+'use strict';
+/* A game from chess/edit.js (scripts/chess_edit.py build). Colours, font and own pictures go into the options;
+   new drop pictures: F.fx.name = (s, u, part) => {...}, new pictures before a move: F.hush.name = (s, u, length, part) => {...}. */
+const F = CM.chessEdit(window.EDIT, { font: 'Archivo' });
+window.T = F.T; window.B = F.B; window.LOOP = false; window.seek = F.seek; window.soundEvents = F.sounds; window.ready = F.ready;
+</script>
+</body>
+</html>
